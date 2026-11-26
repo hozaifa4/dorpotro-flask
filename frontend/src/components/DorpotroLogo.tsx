@@ -108,18 +108,15 @@ export default function DorpotroLogo({ className = '', size = 32 }: DorpotroLogo
         </svg>
       </div>
       
-      {/* Platform Name Typography with sleek badge */}
+      {/* Platform Name Typography */}
       <div className="flex flex-col text-left">
         <div className="flex items-center gap-1.5 leading-none">
           <span className="font-display font-black text-primary text-[19px] tracking-tight">
             DORPOTRO<span className="text-emerald-650 text-emerald-600">.BD</span>
           </span>
-          <span className="text-[10px] font-mono bg-indigo-100 hover:bg-indigo-150 text-indigo-700 px-1.5 py-0.5 rounded-sm font-black uppercase tracking-wider select-none border border-indigo-200">
-            INTEL
-          </span>
         </div>
         <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-widest leading-none mt-0.5">
-          Tender Intelligence Platform
+          Bangladesh e-GP Tender Portal
         </span>
       </div>
     </div>

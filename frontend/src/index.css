@@ -357,3 +357,376 @@ body {
   background: rgba(71, 85, 105, 0.9);
 }
 
+
+/* DORPOTRO.BD Deep Navy Authority Footer */
+.dp-footer {
+  position: relative;
+  overflow: hidden;
+  background-color: #031636;
+  color: #f1f5f9;
+  border-top: 2px solid rgba(16, 185, 129, 0.7);
+  text-align: left;
+}
+.dp-footer * {
+  box-sizing: border-box;
+}
+.dp-ft-glow-tr {
+  pointer-events: none;
+  position: absolute;
+  top: -5rem;
+  right: -5rem;
+  width: 14rem;
+  height: 14rem;
+  border-radius: 9999px;
+  background: rgba(16, 185, 129, 0.09);
+  filter: blur(56px);
+}
+.dp-ft-glow-bl {
+  pointer-events: none;
+  position: absolute;
+  bottom: -5rem;
+  left: -5rem;
+  width: 14rem;
+  height: 14rem;
+  border-radius: 9999px;
+  background: rgba(99, 102, 241, 0.09);
+  filter: blur(56px);
+}
+.dp-ft-inner {
+  position: relative;
+  z-index: 10;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 1.15rem 1.25rem 0.95rem;
+}
+@media (min-width: 640px) {
+  .dp-ft-inner {
+    padding: 1.25rem 1.75rem 1rem;
+  }
+}
+.dp-ft-top {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.15rem;
+  align-items: center;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid rgba(30, 41, 59, 0.9);
+}
+@media (min-width: 1024px) {
+  .dp-ft-top {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2rem;
+  }
+}
+.dp-ft-brand {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.dp-ft-logo-row {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  user-select: none;
+}
+.dp-ft-logo-icon {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.dp-ft-logo-text {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+.dp-ft-logo-name {
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: -0.025em;
+  line-height: 1;
+  color: #ffffff;
+}
+.dp-ft-logo-name span {
+  color: #34d399;
+}
+.dp-ft-logo-sub {
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  line-height: 1.2;
+  margin-top: 3px;
+  color: #94a3b8;
+}
+.dp-ft-tagline {
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: rgba(203, 213, 225, 0.82);
+  max-width: 24rem;
+  margin: 0;
+}
+.dp-ft-contact-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+}
+@media (min-width: 1024px) {
+  .dp-ft-contact-wrap {
+    width: auto;
+    min-width: 520px;
+    max-width: 560px;
+  }
+}
+.dp-ft-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: #ffffff;
+  margin: 0;
+}
+.dp-ft-heading-bar {
+  width: 5px;
+  height: 13px;
+  border-radius: 9999px;
+  background: #10b981;
+  flex-shrink: 0;
+}
+.dp-ft-card {
+  background: rgba(10, 34, 74, 0.76);
+  border: 1px solid rgba(51, 65, 85, 0.65);
+  border-radius: 0.85rem;
+  padding: 0.75rem 0.9rem;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.7rem;
+  font-size: 11.5px;
+}
+@media (min-width: 640px) {
+  .dp-ft-card {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 0.85rem 1.05rem;
+    gap: 0.75rem 1.25rem;
+  }
+}
+.dp-ft-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  min-width: 0;
+}
+.dp-ft-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 0.6rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.dp-ft-icon svg {
+  width: 14px;
+  height: 14px;
+}
+.dp-ft-icon-amber {
+  background: rgba(245, 158, 11, 0.15);
+  color: #fbbf24;
+  border: 1px solid rgba(251, 191, 36, 0.22);
+}
+.dp-ft-icon-indigo {
+  background: rgba(99, 102, 241, 0.16);
+  color: #818cf8;
+}
+.dp-ft-icon-emerald {
+  background: rgba(16, 185, 129, 0.15);
+  color: #34d399;
+}
+.dp-ft-icon-sky {
+  background: rgba(14, 165, 233, 0.15);
+  color: #38bdf8;
+}
+.dp-ft-item-body {
+  min-width: 0;
+  flex: 1;
+}
+.dp-ft-consultant-role {
+  display: block;
+  font-size: 10px;
+  font-weight: 600;
+  color: #fcd34d;
+  line-height: 1.25;
+}
+.dp-ft-consultant-name {
+  display: block;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: #ffffff;
+  margin-top: 1px;
+  line-height: 1.25;
+}
+.dp-ft-label {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.25;
+}
+.dp-ft-val {
+  display: block;
+  font-size: 11px;
+  color: rgba(203, 213, 225, 0.85);
+  line-height: 1.38;
+  margin-top: 2px;
+}
+.dp-ft-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin-top: 2px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.15s;
+  max-width: 100%;
+}
+.dp-ft-copy-phone {
+  color: #6ee7b7;
+}
+.dp-ft-copy-phone:hover {
+  color: #a7f3d0;
+}
+.dp-ft-copy-email {
+  color: #cbd5e1;
+}
+.dp-ft-copy-email:hover {
+  color: #34d399;
+}
+.dp-ft-copy-email span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dp-ft-copied-tag {
+  font-size: 10px;
+  color: #34d399;
+  font-weight: 700;
+}
+.dp-ft-bottom {
+  padding-top: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 11.5px;
+  color: #94a3b8;
+  padding-right: 4.5rem;
+}
+@media (min-width: 768px) {
+  .dp-ft-bottom {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+.dp-ft-copy {
+  order: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+@media (min-width: 768px) {
+  .dp-ft-copy {
+    order: 1;
+  }
+}
+.dp-ft-copy p {
+  margin: 0;
+  line-height: 1.45;
+}
+.dp-ft-copy strong {
+  color: #ffffff;
+}
+.dp-ft-disclaimer {
+  font-size: 11px;
+  opacity: 0.76;
+}
+.dp-ft-social-row {
+  order: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  flex-shrink: 0;
+}
+@media (min-width: 640px) {
+  .dp-ft-social-row {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.65rem;
+  }
+}
+@media (min-width: 768px) {
+  .dp-ft-social-row {
+    order: 2;
+  }
+}
+.dp-ft-social-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #94a3b8;
+}
+.dp-ft-socials {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.dp-ft-social-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 0.625rem;
+  border: 1px solid rgba(51, 65, 85, 0.85);
+  background: rgba(30, 41, 59, 0.75);
+  color: #e2e8f0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  transition: transform 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+.dp-ft-social-btn svg {
+  width: 14px;
+  height: 14px;
+}
+.dp-ft-social-btn:hover {
+  transform: translateY(-2px);
+  color: #ffffff;
+}
+.dp-ft-social-fb:hover {
+  background-color: #1877F2;
+  border-color: #1877F2;
+}
+.dp-ft-social-ig:hover {
+  background: linear-gradient(135deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+  border-color: transparent;
+}
+.dp-ft-social-wa:hover {
+  background-color: #25D366;
+  border-color: #25D366;
+}
+.dp-ft-social-yt:hover {
+  background-color: #FF0000;
+  border-color: #FF0000;
+}

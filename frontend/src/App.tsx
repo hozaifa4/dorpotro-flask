@@ -1530,7 +1530,7 @@ export default function App() {
       {/* 4. Main Body Content Area */}
       <main 
         style={{ paddingTop: isAppOffline ? '115px' : '88px' }}
-        className="flex-1 md:ml-0 pb-24 md:pb-12 px-3 sm:px-5 lg:px-6 max-w-[1720px] w-full mx-auto transition-all duration-300"
+        className="flex-1 md:ml-0 pb-10 md:pb-12 px-3 sm:px-5 lg:px-6 max-w-[1720px] w-full mx-auto transition-all duration-300"
       >
 
         {/* TAB 0: GOOGLE ACCOUNT SIGN-IN & CUSTOMIZED ALERTS */}
@@ -3260,7 +3260,193 @@ export default function App() {
 
 // Subcomponents helper wrappers cleanly mapped
 
-const Footer = () => null;
+const Footer = () => {
+  const [copiedField, setCopiedField] = useState<string | null>(null);
+
+  const handleCopy = (value: string, label: string, key: string) => {
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(value).catch(() => {});
+    }
+    setCopiedField(key);
+    if (typeof window !== 'undefined' && (window as any).showToast) {
+      (window as any).showToast(`${label} copied: ${value}`, 'success');
+    }
+    setTimeout(() => setCopiedField((prev) => (prev === key ? null : prev)), 2000);
+  };
+
+  return (
+    <footer className="dp-footer">
+      <div className="dp-ft-glow-tr" />
+      <div className="dp-ft-glow-bl" />
+      <div className="dp-ft-inner">
+        <div className="dp-ft-top">
+          {/* Brand Column */}
+          <div className="dp-ft-brand">
+            <div className="dp-ft-logo-row">
+              <div className="dp-ft-logo-icon">
+                <svg viewBox="0 0 100 100" className="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M50 82C68 72 78 57 78 38V18L50 10L22 18V38C22 57 32 72 50 82Z" fill="url(#dp-ft-shield)" stroke="#38bdf8" strokeWidth="3.5" strokeLinejoin="round" />
+                  <circle cx="50" cy="46" r="18" fill="url(#dp-ft-gold)" />
+                  <rect x="40" y="34" width="20" height="24" rx="2.5" fill="white" fillOpacity="0.95" stroke="#046c50" strokeWidth="2.2" />
+                  <rect x="45" y="46" width="3.5" height="7" rx="0.8" fill="#046c50" />
+                  <rect x="51.5" y="41" width="3.5" height="12" rx="0.8" fill="#6366f1" />
+                  <circle cx="60" cy="56" r="7" stroke="#031636" strokeWidth="2.5" fill="white" />
+                  <line x1="65" y1="61" x2="73" y2="69" stroke="#031636" strokeWidth="2.8" strokeLinecap="round" />
+                  <defs>
+                    <linearGradient id="dp-ft-shield" x1="22" y1="10" x2="78" y2="82" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stopColor="#f3f4f6" />
+                      <stop offset="100%" stopColor="#d1d5db" />
+                    </linearGradient>
+                    <linearGradient id="dp-ft-gold" x1="32" y1="28" x2="68" y2="64" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stopColor="#FEF08A" />
+                      <stop offset="100%" stopColor="#CA8A04" />
+                    </linearGradient>
+                  </defs>
+                </svg>
+              </div>
+              <div className="dp-ft-logo-text">
+                <span className="dp-ft-logo-name font-display">
+                  DORPOTRO<span>.BD</span>
+                </span>
+                <span className="dp-ft-logo-sub font-mono">Bangladesh e-GP Tender Portal</span>
+              </div>
+            </div>
+            <p className="dp-ft-tagline">
+              Bangladesh&apos;s real-time e-GP government tender search &amp; analytics platform across all 64 districts.
+            </p>
+          </div>
+
+          {/* Office & Contact Information */}
+          <div className="dp-ft-contact-wrap">
+            <h3 className="dp-ft-heading font-mono">
+              <span className="dp-ft-heading-bar" />
+              Office &amp; Contact Information
+            </h3>
+            <div className="dp-ft-card">
+              {/* e-GP Certified Consultant */}
+              <div className="dp-ft-item">
+                <div className="dp-ft-icon dp-ft-icon-amber">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="12" cy="8" r="6" />
+                    <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11" />
+                  </svg>
+                </div>
+                <div className="dp-ft-item-body">
+                  <span className="dp-ft-consultant-role font-mono">e-GP Certified Consultant</span>
+                  <span className="dp-ft-consultant-name font-display">AHMED NOMAN</span>
+                </div>
+              </div>
+
+              {/* Hotline & WhatsApp */}
+              <div className="dp-ft-item">
+                <div className="dp-ft-icon dp-ft-icon-indigo">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
+                  </svg>
+                </div>
+                <div className="dp-ft-item-body">
+                  <span className="dp-ft-label">Hotline &amp; WhatsApp</span>
+                  <button
+                    type="button"
+                    onClick={() => handleCopy('01550004510', 'Phone number', 'phone')}
+                    className="dp-ft-copy-btn dp-ft-copy-phone font-mono"
+                    title="Click to copy phone number"
+                  >
+                    <span>01550004510</span>
+                    {copiedField === 'phone' ? (
+                      <span className="dp-ft-copied-tag">Copied ✓</span>
+                    ) : (
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ opacity: 0.65, flexShrink: 0 }}>
+                        <rect x="9" y="9" width="13" height="13" rx="2" />
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                      </svg>
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {/* Head Office */}
+              <div className="dp-ft-item">
+                <div className="dp-ft-icon dp-ft-icon-emerald">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                    <circle cx="12" cy="10" r="3" />
+                  </svg>
+                </div>
+                <div className="dp-ft-item-body">
+                  <span className="dp-ft-label">Head Office</span>
+                  <span className="dp-ft-val">
+                    Johura Mollika Bhaban, Chowrasta
+                    <br />
+                    Mujib Sarak, Sirajganj
+                  </span>
+                </div>
+              </div>
+
+              {/* Official Email */}
+              <div className="dp-ft-item">
+                <div className="dp-ft-icon dp-ft-icon-sky">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect width="20" height="16" x="2" y="4" rx="2" />
+                    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                  </svg>
+                </div>
+                <div className="dp-ft-item-body">
+                  <span className="dp-ft-label">Official Email</span>
+                  <button
+                    type="button"
+                    onClick={() => handleCopy('dorpotro.bd@gmail.com', 'Email address', 'email')}
+                    className="dp-ft-copy-btn dp-ft-copy-email font-mono"
+                    title="Click to copy email"
+                  >
+                    <span>dorpotro.bd@gmail.com</span>
+                    {copiedField === 'email' ? (
+                      <span className="dp-ft-copied-tag">Copied ✓</span>
+                    ) : (
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ opacity: 0.65, flexShrink: 0 }}>
+                        <rect x="9" y="9" width="13" height="13" rx="2" />
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                      </svg>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom Row: Connect With Us + Copyright */}
+        <div className="dp-ft-bottom">
+          <div className="dp-ft-copy">
+            <p>
+              © {new Date().getFullYear()} <strong>DORPOTRO.BD</strong> — Bangladesh e-GP Tender Platform. All rights reserved.
+            </p>
+            <p className="dp-ft-disclaimer">
+              Independent e-GP tender portal. Official notices remain governed by <span className="font-mono">eprocure.gov.bd</span> (BPPA).
+            </p>
+          </div>
+          <div className="dp-ft-social-row">
+            <span className="dp-ft-social-label font-mono">Connect With Us</span>
+            <div className="dp-ft-socials">
+              <a href="https://www.facebook.com/profile.php?id=61586271093223" target="_blank" rel="noopener noreferrer" aria-label="Facebook" title="Follow us on Facebook" className="dp-ft-social-btn dp-ft-social-fb">
+                <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24"><path d="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.878v-6.987h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.988C18.343 21.128 22 16.991 22 12z" /></svg>
+              </a>
+              <a href="https://www.instagram.com/dorpotro.bd/?hl=en" target="_blank" rel="noopener noreferrer" aria-label="Instagram" title="Follow us on Instagram" className="dp-ft-social-btn dp-ft-social-ig">
+                <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z" /></svg>
+              </a>
+              <a href="https://wa.me/8801550004510?text=Hello%20Dorpotro,%20I%20have%20an%20inquiry%20regarding%20tender%20information." target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" title="Chat on WhatsApp" className="dp-ft-social-btn dp-ft-social-wa">
+                <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24"><path d="M12.031 2C6.504 2 2.008 6.494 2.006 12.018c0 1.766.462 3.49 1.339 5.009L2 22l5.107-1.339a9.988 9.988 0 0 0 4.92 1.253h.004c5.524 0 10.02-4.494 10.022-10.018.001-2.676-1.04-5.193-2.931-7.086A9.956 9.956 0 0 0 12.031 2zm5.818 14.155c-.246.693-1.431 1.326-1.972 1.409-.498.075-1.144.106-1.847-.117-.426-.135-.974-.316-1.674-.618-2.944-1.271-4.867-4.241-5.014-4.437-.147-.196-1.196-1.592-1.196-3.037s.758-2.155 1.027-2.449c.269-.294.588-.368.784-.368.196 0 .392.002.564.01.181.009.423-.069.662.505.245.588.833 2.033.907 2.18.073.147.122.318.024.514-.098.196-.147.318-.294.49-.147.171-.309.383-.441.514-.147.147-.301.307-.129.601.171.294.763 1.259 1.639 2.04 1.126 1.004 2.075 1.315 2.369 1.462.294.147.466.122.637-.073.171-.196.735-.858.931-1.152.196-.294.392-.245.662-.147.269.098 1.715.809 2.009.956.294.147.49.22.563.343.074.122.074.71-.172 1.404z" /></svg>
+              </a>
+              <a href="https://youtube.com/@dorpotrobd" target="_blank" rel="noopener noreferrer" aria-label="YouTube" title="Subscribe on YouTube" className="dp-ft-social-btn dp-ft-social-yt">
+                <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" /></svg>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
+};
 
 interface BottomNavBarProps {
   // We can pass current state or manage internally to stay modular
