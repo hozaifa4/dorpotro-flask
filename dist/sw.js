@@ -1,7 +1,7 @@
-// DORPOTRO.BD Offline Service Worker (v12)
+// DORPOTRO.BD Offline Service Worker (v13)
 // Network-first for HTML & API/JSON, Cache-first for immutable hashed static assets
 
-const CACHE_NAME = 'dorpotro-static-v12';
+const CACHE_NAME = 'dorpotro-static-v13';
 const ASSETS_TO_CACHE = [
   '/',
   '/favicon.svg'

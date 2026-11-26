@@ -12,6 +12,13 @@ import {
 import { Tender, User } from '../types';
 import { mockNoaDataset } from '../utils/noaData';
 import { sanitizeTenderRecord, getCleanTenderDescription } from '../utils/sanitizeTender';
+import {
+  RangeFilterBar,
+  INITIAL_RANGE_STATE,
+  RangeFilterState,
+  computeRangeState,
+  fmtRangeLabel,
+} from './RangeFilterBar';
 
 const getShortMethod = (tenderOrMethod?: string | Partial<Tender>): string => {
   if (!tenderOrMethod) return 'OTM';
@@ -604,6 +611,15 @@ export default function TenderExplorer({
   const [orgFilter, setOrgFilter] = useState('ALL');
   const [peFilter, setPeFilter] = useState('ALL');
   const [methodFilter, setMethodFilter] = useState('ALL');
+  const [rangeFilter, setRangeFilter] = useState<RangeFilterState>(INITIAL_RANGE_STATE);
+  const rangeState = React.useMemo(() => computeRangeState(rangeFilter), [rangeFilter]);
+  const clearRangeFilter = React.useCallback(() => setRangeFilter(INITIAL_RANGE_STATE), []);
+  const clearRangeKind = React.useCallback((k: 'sec' | 'cost') => {
+    setRangeFilter((p) => (k === 'sec' ? { ...p, minSec: '', maxSec: '' } : { ...p, minCost: '', maxCost: '' }));
+  }, []);
+  const swapRangeKind = React.useCallback((k: 'sec' | 'cost') => {
+    setRangeFilter((p) => (k === 'sec' ? { ...p, minSec: p.maxSec, maxSec: p.minSec } : { ...p, minCost: p.maxCost, maxCost: p.minCost }));
+  }, []);
   const [selectedTender, setSelectedTender] = useState<Tender | null>(null);
   const [showPdfPreview, setShowPdfPreview] = useState<boolean>(false);
   const [winningProbabilityTender, setWinningProbabilityTender] = useState<Tender | null>(null);
@@ -770,7 +786,7 @@ export default function TenderExplorer({
   // Reset page when search or filters change
   React.useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, natureFilter, districtFilter, orgFilter, peFilter, methodFilter, deadlineFilter]);
+  }, [searchTerm, natureFilter, districtFilter, orgFilter, peFilter, methodFilter, deadlineFilter, rangeState.minSec, rangeState.maxSec, rangeState.minCost, rangeState.maxCost]);
 
   // Escape key to close open modals
   React.useEffect(() => {
@@ -818,10 +834,22 @@ export default function TenderExplorer({
       const matchesOrg = orgFilter === 'ALL' || t.organization === orgFilter;
       const matchesPE = peFilter === 'ALL' || t.procuringEntity === peFilter;
       const matchesMethod = methodFilter === 'ALL' || getShortMethod(t) === methodFilter;
+      if (rangeState.anyErr) return false;
+      if (rangeState.secOn) {
+        const secVal = typeof t.securityAmount === 'number' ? t.securityAmount : 0;
+        if (rangeState.minSec !== null && secVal < rangeState.minSec) return false;
+        if (rangeState.maxSec !== null && secVal > rangeState.maxSec) return false;
+      }
+      if (rangeState.costOn) {
+        const costVal = typeof t.estimatedCostAmt === 'number' ? t.estimatedCostAmt : 0;
+        if (costVal <= 0) return false;
+        if (rangeState.minCost !== null && costVal < rangeState.minCost) return false;
+        if (rangeState.maxCost !== null && costVal > rangeState.maxCost) return false;
+      }
 
       return matchesSearch && matchesNature && matchesDistrict && matchesOrg && matchesPE && matchesMethod;
     });
-  }, [activeTendersList, searchTerm, natureFilter, districtFilter, orgFilter, peFilter, methodFilter]);
+  }, [activeTendersList, searchTerm, natureFilter, districtFilter, orgFilter, peFilter, methodFilter, rangeState]);
 
   // Active vs Archived counts computed dynamically using the filtered results (excluding deadlineFilter itself)
   const totalActiveCount = baseFilteredList.filter(t => !isTenderArchived(t)).length;
@@ -897,6 +925,7 @@ export default function TenderExplorer({
                   setDistrictFilter('ALL');
                   setOrgFilter('ALL');
                   setPeFilter('ALL');
+                  clearRangeFilter();
                 }}
                 className="px-3 py-1.5 text-xs font-bold font-mono text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-white dark:hover:bg-slate-800 rounded-xl border border-transparent hover:border-slate-200 dark:hover:border-slate-700 transition-all cursor-pointer shrink-0 text-center"
               >
@@ -967,6 +996,15 @@ export default function TenderExplorer({
               />
             </div>
           </div>
+
+          <RangeFilterBar
+            rg={rangeFilter}
+            setRg={setRangeFilter}
+            rgs={rangeState}
+            total={filterTenders.length}
+            onClearKind={clearRangeKind}
+            onSwapKind={swapRangeKind}
+          />
         </div>
 
         {/* Subscription banner constraints banner */}

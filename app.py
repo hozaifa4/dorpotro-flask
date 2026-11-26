@@ -81,6 +81,30 @@ PKG_PREFIX_RE_2 = re.compile(
     re.IGNORECASE,
 )
 PAREN_CODE_RE = re.compile(r"\(([^)]+)\)")
+NUM_CLEAN_RE = re.compile(r"[^0-9.\-]")
+
+
+def parse_amount_num(val):
+    """Parses numeric or comma/currency-formatted BDT amounts into non-negative float, or None."""
+    if val is None or isinstance(val, bool):
+        return None
+    if isinstance(val, (int, float)):
+        if math.isnan(val) or math.isinf(val) or val < 0:
+            return None
+        return float(val)
+    s = str(val).strip()
+    if not s or s.lower() in ("n/a", "null", "none", "undefined", "rate", "rate contract"):
+        return None
+    cleaned = NUM_CLEAN_RE.sub("", s)
+    if not cleaned or cleaned in (".", "-", "-."):
+        return None
+    try:
+        num = float(cleaned)
+        if math.isnan(num) or math.isinf(num) or num < 0:
+            return None
+        return num
+    except ValueError:
+        return None
 
 
 def now_bd() -> datetime:
@@ -222,12 +246,19 @@ def clean_tender_display_description(t: dict, in_place: bool = False) -> dict:
         )
     ).lower()
 
+    sec_amt = parse_amount_num(rec.get("securityAmount"))
+    cost_amt = parse_amount_num(rec.get("estimatedCostAmt"))
+    if cost_amt is None:
+        cost_amt = parse_amount_num(rec.get("estimatedCost"))
+
     rec["_sell_ts"] = sell_dt.timestamp() if sell_dt is not None else -1.0
     rec["_pub_ts"] = pub_dt.timestamp() if pub_dt is not None else 0.0
     rec["_id_int"] = int(tid) if tid.isdigit() else 0
     rec["_short_method"] = short_method
     rec["_district_norm"] = district
     rec["_search_blob"] = search_blob
+    rec["_sec_amt"] = sec_amt if sec_amt is not None else 0.0
+    rec["_cost_amt"] = cost_amt if cost_amt is not None else 0.0
     return rec
 
 
@@ -393,7 +424,20 @@ def ensure_archived_loaded():
             print(f"[Dorpotro Archived R2 Notice] {e}")
 
 
-def record_matches_filters(r: dict, q_tokens: list, nature: str, method: str, district: str, org: str, pe: str, id_set: set = None) -> bool:
+def record_matches_filters(
+    r: dict,
+    q_tokens: list,
+    nature: str,
+    method: str,
+    district: str,
+    org: str,
+    pe: str,
+    id_set: set = None,
+    min_sec=None,
+    max_sec=None,
+    min_cost=None,
+    max_cost=None,
+) -> bool:
     if id_set is not None and r.get("id") not in id_set:
         return False
     if nature and r.get("procurementNature") != nature:
@@ -408,6 +452,20 @@ def record_matches_filters(r: dict, q_tokens: list, nature: str, method: str, di
         return False
     if pe and r.get("procuringEntity") != pe:
         return False
+    if min_sec is not None or max_sec is not None:
+        sec_val = r.get("_sec_amt", 0.0)
+        if min_sec is not None and sec_val < min_sec:
+            return False
+        if max_sec is not None and sec_val > max_sec:
+            return False
+    if min_cost is not None or max_cost is not None:
+        cost_val = r.get("_cost_amt", 0.0)
+        if cost_val <= 0:
+            return False
+        if min_cost is not None and cost_val < min_cost:
+            return False
+        if max_cost is not None and cost_val > max_cost:
+            return False
     if q_tokens:
         blob = r.get("_search_blob", "")
         for tok in q_tokens:
@@ -471,8 +529,14 @@ def get_tenders_api():
     ids_param = request.args.get("ids", "").strip()
     include_meta = request.args.get("meta", "0").strip() == "1"
 
+    min_sec = parse_amount_num(request.args.get("min_sec", ""))
+    max_sec = parse_amount_num(request.args.get("max_sec", ""))
+    min_cost = parse_amount_num(request.args.get("min_cost", ""))
+    max_cost = parse_amount_num(request.args.get("max_cost", ""))
+
     id_set = {x.strip() for x in ids_param.split(",") if x.strip()} if ids_param else None
-    has_filters = bool(q_tokens or nature or method or district or org or pe or id_set is not None)
+    has_range_filters = any(v is not None for v in (min_sec, max_sec, min_cost, max_cost))
+    has_filters = bool(q_tokens or nature or method or district or org or pe or id_set is not None or has_range_filters)
 
     now_bd_ts = now_bd().timestamp()
 
@@ -505,13 +569,19 @@ def get_tenders_api():
     else:
         filtered_active = [
             r for r in active_pool
-            if record_matches_filters(r, q_tokens, nature, method, district, org, pe, id_set)
+            if record_matches_filters(
+                r, q_tokens, nature, method, district, org, pe, id_set,
+                min_sec=min_sec, max_sec=max_sec, min_cost=min_cost, max_cost=max_cost,
+            )
         ]
         if _archived_cache["loaded"]:
             arch_source = (newly_expired + _archived_cache["records"]) if newly_expired else _archived_cache["records"]
             filtered_archived = [
                 r for r in arch_source
-                if record_matches_filters(r, q_tokens, nature, method, district, org, pe, id_set)
+                if record_matches_filters(
+                    r, q_tokens, nature, method, district, org, pe, id_set,
+                    min_sec=min_sec, max_sec=max_sec, min_cost=min_cost, max_cost=max_cost,
+                )
             ]
             if newly_expired and len(filtered_archived) > 1:
                 sort_records(filtered_archived)
@@ -519,7 +589,10 @@ def get_tenders_api():
         else:
             filtered_archived = [
                 r for r in newly_expired
-                if record_matches_filters(r, q_tokens, nature, method, district, org, pe, id_set)
+                if record_matches_filters(
+                    r, q_tokens, nature, method, district, org, pe, id_set,
+                    min_sec=min_sec, max_sec=max_sec, min_cost=min_cost, max_cost=max_cost,
+                )
             ]
             arc_count = len(filtered_archived)
 
