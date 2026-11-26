@@ -430,8 +430,8 @@ body {
   user-select: none;
 }
 .dp-ft-logo-icon {
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -443,14 +443,14 @@ body {
   text-align: left;
 }
 .dp-ft-logo-name {
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 900;
   letter-spacing: -0.025em;
   line-height: 1;
   color: #ffffff;
 }
 .dp-ft-logo-name span {
-  color: #34d399;
+  color: #ffffff;
 }
 .dp-ft-logo-sub {
   font-size: 9.5px;
