@@ -461,7 +461,7 @@ export default function TenderAnalytics({ tenders }: TenderAnalyticsProps) {
               onChange={(e) => setSelectedDistrict(e.target.value)}
               className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer h-9"
             >
-              <option value="ALL">All Districts (Bangladesh)</option>
+              <option value="ALL">All Districts</option>
               {districts.filter(d => d !== 'ALL').map(d => (
                 <option key={d} value={d}>{d}</option>
               ))}

@@ -358,13 +358,13 @@ body {
 }
 
 
-/* DORPOTRO.BD Deep Navy Authority Footer */
+/* DORPOTRO.BD Modern Ash Footer */
 .dp-footer {
   position: relative;
   overflow: hidden;
-  background-color: #031636;
-  color: #f1f5f9;
-  border-top: 2px solid rgba(16, 185, 129, 0.7);
+  background-color: #4b5058;
+  color: #ffffff;
+  border-top: 2px solid rgba(16, 185, 129, 0.75);
   text-align: left;
 }
 .dp-footer * {
@@ -378,7 +378,7 @@ body {
   width: 14rem;
   height: 14rem;
   border-radius: 9999px;
-  background: rgba(16, 185, 129, 0.09);
+  background: rgba(16, 185, 129, 0.07);
   filter: blur(56px);
 }
 .dp-ft-glow-bl {
@@ -389,7 +389,7 @@ body {
   width: 14rem;
   height: 14rem;
   border-radius: 9999px;
-  background: rgba(99, 102, 241, 0.09);
+  background: rgba(255, 255, 255, 0.04);
   filter: blur(56px);
 }
 .dp-ft-inner {
@@ -410,7 +410,7 @@ body {
   gap: 1.15rem;
   align-items: center;
   padding-bottom: 1rem;
-  border-bottom: 1px solid rgba(30, 41, 59, 0.9);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.18);
 }
 @media (min-width: 1024px) {
   .dp-ft-top {
@@ -459,12 +459,12 @@ body {
   letter-spacing: 0.09em;
   line-height: 1.2;
   margin-top: 3px;
-  color: #94a3b8;
+  color: #e4e7ec;
 }
 .dp-ft-tagline {
   font-size: 11.5px;
   line-height: 1.5;
-  color: rgba(203, 213, 225, 0.82);
+  color: rgba(244, 245, 247, 0.9);
   max-width: 24rem;
   margin: 0;
 }
@@ -500,8 +500,8 @@ body {
   flex-shrink: 0;
 }
 .dp-ft-card {
-  background: rgba(10, 34, 74, 0.76);
-  border: 1px solid rgba(51, 65, 85, 0.65);
+  background: rgba(91, 97, 106, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 0.85rem;
   padding: 0.75rem 0.9rem;
   display: grid;
@@ -541,16 +541,18 @@ body {
   border: 1px solid rgba(251, 191, 36, 0.22);
 }
 .dp-ft-icon-indigo {
-  background: rgba(99, 102, 241, 0.16);
-  color: #818cf8;
+  background: rgba(255, 255, 255, 0.09);
+  color: #e4e4e7;
+  border: 1px solid rgba(255, 255, 255, 0.12);
 }
 .dp-ft-icon-emerald {
   background: rgba(16, 185, 129, 0.15);
   color: #34d399;
 }
 .dp-ft-icon-sky {
-  background: rgba(14, 165, 233, 0.15);
-  color: #38bdf8;
+  background: rgba(255, 255, 255, 0.09);
+  color: #d4d4d8;
+  border: 1px solid rgba(255, 255, 255, 0.12);
 }
 .dp-ft-item-body {
   min-width: 0;
@@ -696,9 +698,9 @@ body {
   width: 32px;
   height: 32px;
   border-radius: 0.625rem;
-  border: 1px solid rgba(51, 65, 85, 0.85);
-  background: rgba(30, 41, 59, 0.75);
-  color: #e2e8f0;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(94, 100, 110, 0.9);
+  color: #ffffff;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -834,3 +836,7 @@ body {
 .dark .dp-fund-aid{background:rgba(6,78,59,.45);color:#6ee7b7;border-color:rgba(52,211,153,.35)}
 .dp-fund-other{background:#f0f9ff;color:#0369a1;border:1px solid #bae6fd}
 .dark .dp-fund-other{background:rgba(12,74,110,.45);color:#7dd3fc;border-color:rgba(56,189,248,.35)}
+.dp-nav-active{background-color:#e6e8ec;color:#1f2937;border:1px solid #d1d5db;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+.dp-nav-active:hover{background-color:#dde0e6}
+.dp-nav-active-ico{color:#059669}
+.dp-nav-active-badge{background-color:#059669;color:#ffffff}

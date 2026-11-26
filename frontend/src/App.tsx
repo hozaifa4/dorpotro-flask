@@ -1461,7 +1461,7 @@ export default function App() {
                     isActive 
                       ? isDarkMode 
                         ? 'bg-gradient-to-r from-emerald-950 to-slate-800 text-emerald-400 border border-emerald-500/40 shadow-sm' 
-                        : 'bg-gradient-to-r from-indigo-900 to-slate-900 text-white shadow-sm border border-indigo-700' 
+                        : 'dp-nav-active' 
                       : isDarkMode 
                         ? 'text-slate-300 hover:bg-slate-800/60 hover:text-white border border-transparent' 
                         : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900 border border-transparent'
@@ -1564,7 +1564,7 @@ export default function App() {
                     </div>
 
                     <p className="text-slate-300 text-xs leading-relaxed max-w-sm">
-                      Bangladesh’s premier analytical portal for e-GP contractors. Log in to configure micro-alerts, export files directly to your Google Workspace Suite, and unlock historical competition data.
+                      Premier analytical portal for e-GP contractors. Log in to configure micro-alerts, export files directly to your Google Workspace Suite, and unlock historical competition data.
                     </p>
 
                     <div className="space-y-4 pt-4">
@@ -3319,7 +3319,7 @@ const Footer = () => {
               </div>
             </div>
             <p className="dp-ft-tagline">
-              Bangladesh&apos;s real-time e-GP government tender search &amp; analytics platform across all 64 districts.
+              Real-time e-GP government tender search &amp; analytics platform across all 64 districts.
             </p>
           </div>
 
@@ -3426,7 +3426,7 @@ const Footer = () => {
         <div className="dp-ft-bottom">
           <div className="dp-ft-copy">
             <p>
-              © {new Date().getFullYear()} <strong>DORPOTRO.BD</strong> — Bangladesh e-GP Tender Platform. All rights reserved.
+              © {new Date().getFullYear()} <strong>DORPOTRO.BD</strong> — e-GP Tender Platform. All rights reserved.
             </p>
             <p className="dp-ft-disclaimer">
               Independent e-GP tender portal. Official notices remain governed by <span className="font-mono">eprocure.gov.bd</span> (BPPA).
@@ -3514,7 +3514,7 @@ function ManualLoginForm({ onLogin, defaultEmail = '' }: ManualLoginFormProps) {
       </div>
 
       <div className="space-y-1">
-        <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide block">Mobile Number (Bangladesh)</label>
+        <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide block">Mobile Number</label>
         <div className="relative">
           <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-mono text-[10px] font-bold">
             +880
