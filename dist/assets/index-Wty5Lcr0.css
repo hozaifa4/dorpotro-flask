@@ -60,7 +60,7 @@
 .dp-m2-warn{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:12px;background:#fff1f2;border:1px solid #fecdd3;color:#be123c;font-size:12px;font-weight:600;margin-top:8px}
 .dp-m2-swap{border:0;padding:4px 10px;border-radius:8px;background:#e11d48;color:#ffffff;font-size:11px;font-weight:700;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;cursor:pointer;flex-shrink:0}
 .dp-m2-swap:hover{background:#be123c}
-.dp-m2-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.dp-m2-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;flex-shrink:0}
 .dp-m2-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:9999px;font-size:11px;font-weight:700;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;border:1px solid transparent;white-space:nowrap;flex-shrink:0}
 .dp-m2-chip.dp-c-sec{background:#ecfdf5;color:#065f46;border-color:#a7f3d0}
 .dp-m2-chip.dp-c-cost{background:#eef2ff;color:#3730a3;border-color:#c7d2fe}
@@ -93,3 +93,15 @@
 .dark .dp-m2-warn{background:rgba(136,19,55,.35);border-color:rgba(251,113,133,.4);color:#fecdd3}
 .dark .dp-m2-chip.dp-c-sec{background:rgba(6,78,59,.45);color:#6ee7b7;border-color:rgba(52,211,153,.35)}
 .dark .dp-m2-chip.dp-c-cost{background:rgba(49,46,129,.45);color:#c7d2fe;border-color:rgba(129,140,248,.35)}
+/* DORPOTRO.BD Budget / Fund Source Filter & Right-Aligned Dropdown */
+.dp-dd-right{right:0!important;left:auto!important;max-width:calc(100vw - 28px)}
+.scrollbar-hide{overflow:hidden!important;text-overflow:ellipsis!important;-ms-overflow-style:none;scrollbar-width:none}
+.scrollbar-hide::-webkit-scrollbar{display:none}
+.dp-m2-chip.dp-c-bud{background:#fef3c7;color:#92400e;border-color:#fcd34d}
+.dark .dp-m2-chip.dp-c-bud{background:rgba(146,64,14,.35);color:#fde68a;border-color:rgba(251,191,36,.4)}
+.dp-bud-hi{background:#fef3c7!important;color:#92400e!important;border-color:#f59e0b!important}
+.dark .dp-bud-hi{background:rgba(146,64,14,.45)!important;color:#fde68a!important;border-color:#f59e0b!important}
+.dp-fund-aid{background:#ecfdf5;color:#047857;border:1px solid #a7f3d0}
+.dark .dp-fund-aid{background:rgba(6,78,59,.45);color:#6ee7b7;border-color:rgba(52,211,153,.35)}
+.dp-fund-other{background:#f0f9ff;color:#0369a1;border:1px solid #bae6fd}
+.dark .dp-fund-other{background:rgba(12,74,110,.45);color:#7dd3fc;border-color:rgba(56,189,248,.35)}

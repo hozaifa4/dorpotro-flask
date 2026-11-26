@@ -464,6 +464,7 @@ interface SearchableSelectProps {
   defaultLabel: string;
   placeholder: string;
   maxDisplayLength?: number;
+  alignRight?: boolean;
 }
 
 function SearchableSelect({
@@ -472,7 +473,8 @@ function SearchableSelect({
   options,
   defaultLabel,
   placeholder,
-  maxDisplayLength = 18
+  maxDisplayLength = 18,
+  alignRight = false
 }: SearchableSelectProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -492,7 +494,7 @@ function SearchableSelect({
         onClick={() => setIsOpen(!isOpen)}
         className="w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-1.5 rounded-xl text-xs text-slate-800 dark:text-slate-200 outline-none focus:border-indigo-500 flex items-center justify-between gap-1 cursor-pointer font-semibold hover:bg-slate-50 dark:hover:bg-slate-850 select-none text-left shadow-2xs h-9"
       >
-        <div className="flex-1 min-w-0 overflow-x-auto overflow-y-hidden whitespace-nowrap scrollbar-hide pr-2">
+        <div title={displaySelected} className="flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap pr-1">
           {displaySelected}
         </div>
         <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0 ml-1" />
@@ -508,7 +510,7 @@ function SearchableSelect({
             }}
           />
 
-          <div className="absolute left-0 mt-1.5 w-64 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl z-50 overflow-hidden animate-fadeIn p-1">
+          <div className={`absolute ${alignRight ? 'dp-dd-right' : 'left-0'} mt-1.5 w-64 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl z-50 overflow-hidden animate-fadeIn p-1`}>
             <div className="p-2 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/60 rounded-t-xl">
               <div className="relative">
                 <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
@@ -516,6 +518,7 @@ function SearchableSelect({
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Escape') { setIsOpen(false); setSearch(''); } }}
                   placeholder={placeholder}
                   className="w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500"
                   autoFocus
@@ -611,6 +614,13 @@ export default function TenderExplorer({
   const [orgFilter, setOrgFilter] = useState('ALL');
   const [peFilter, setPeFilter] = useState('ALL');
   const [methodFilter, setMethodFilter] = useState('ALL');
+  const [fundFilter, setFundFilter] = useState('ALL');
+  const fundOptions = React.useMemo(() => [
+    'Government',
+    'Own Fund',
+    'Aid or Grant',
+    'Other Source Fund',
+  ], []);
   const [rangeFilter, setRangeFilter] = useState<RangeFilterState>(INITIAL_RANGE_STATE);
   const rangeState = React.useMemo(() => computeRangeState(rangeFilter), [rangeFilter]);
   const clearRangeFilter = React.useCallback(() => setRangeFilter(INITIAL_RANGE_STATE), []);
@@ -786,7 +796,7 @@ export default function TenderExplorer({
   // Reset page when search or filters change
   React.useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, natureFilter, districtFilter, orgFilter, peFilter, methodFilter, deadlineFilter, rangeState.minSec, rangeState.maxSec, rangeState.minCost, rangeState.maxCost]);
+  }, [searchTerm, natureFilter, districtFilter, orgFilter, peFilter, methodFilter, fundFilter, deadlineFilter, rangeState.minSec, rangeState.maxSec, rangeState.minCost, rangeState.maxCost]);
 
   // Escape key to close open modals
   React.useEffect(() => {
@@ -834,6 +844,14 @@ export default function TenderExplorer({
       const matchesOrg = orgFilter === 'ALL' || t.organization === orgFilter;
       const matchesPE = peFilter === 'ALL' || t.procuringEntity === peFilter;
       const matchesMethod = methodFilter === 'ALL' || getShortMethod(t) === methodFilter;
+      if (fundFilter !== 'ALL') {
+        const f = fundFilter.toLowerCase();
+        const sf = String(t.sourceOfFunds || '').trim().toLowerCase();
+        if (f === 'government' && !sf.includes('government')) return false;
+        if (f === 'own fund' && !sf.includes('own fund')) return false;
+        if (f === 'aid or grant' && !(sf.includes('aid') || sf.includes('grant'))) return false;
+        if (f === 'other source fund' && !sf.includes('other source')) return false;
+      }
       if (rangeState.anyErr) return false;
       if (rangeState.secOn) {
         const secVal = typeof t.securityAmount === 'number' ? t.securityAmount : 0;
@@ -849,7 +867,7 @@ export default function TenderExplorer({
 
       return matchesSearch && matchesNature && matchesDistrict && matchesOrg && matchesPE && matchesMethod;
     });
-  }, [activeTendersList, searchTerm, natureFilter, districtFilter, orgFilter, peFilter, methodFilter, rangeState]);
+  }, [activeTendersList, searchTerm, natureFilter, districtFilter, orgFilter, peFilter, methodFilter, fundFilter, rangeState]);
 
   // Active vs Archived counts computed dynamically using the filtered results (excluding deadlineFilter itself)
   const totalActiveCount = baseFilteredList.filter(t => !isTenderArchived(t)).length;
@@ -925,6 +943,7 @@ export default function TenderExplorer({
                   setDistrictFilter('ALL');
                   setOrgFilter('ALL');
                   setPeFilter('ALL');
+                  setFundFilter('ALL');
                   clearRangeFilter();
                 }}
                 className="px-3 py-1.5 text-xs font-bold font-mono text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-white dark:hover:bg-slate-800 rounded-xl border border-transparent hover:border-slate-200 dark:hover:border-slate-700 transition-all cursor-pointer shrink-0 text-center"
@@ -984,8 +1003,8 @@ export default function TenderExplorer({
               />
             </div>
 
-            {/* PE filter - Searchable! - Spans both columns for a neat footer-bento look */}
-            <div className="col-span-2 w-full">
+            {/* PE filter */}
+            <div className="w-full">
               <SearchableSelect
                 value={peFilter}
                 onChange={(val) => setPeFilter(val)}
@@ -993,6 +1012,19 @@ export default function TenderExplorer({
                 defaultLabel="PEs: All"
                 placeholder="Search PE..."
                 maxDisplayLength={12}
+              />
+            </div>
+
+            {/* Source of Funds filter */}
+            <div className="w-full">
+              <SearchableSelect
+                value={fundFilter}
+                onChange={(val) => setFundFilter(val)}
+                options={fundOptions}
+                defaultLabel="Source of Funds: All"
+                placeholder="Search source of funds..."
+                maxDisplayLength={16}
+                alignRight
               />
             </div>
           </div>

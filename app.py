@@ -83,6 +83,51 @@ PKG_PREFIX_RE_2 = re.compile(
 PAREN_CODE_RE = re.compile(r"\(([^)]+)\)")
 NUM_CLEAN_RE = re.compile(r"[^0-9.\-]")
 
+FUND_SOURCE_ORDER = (
+    "Government",
+    "Own Fund",
+    "Aid or Grant",
+    "Other Source Fund",
+)
+
+
+def parse_fund_tokens(source_str) -> frozenset:
+    """Normalizes comma-separated e-GP sourceOfFunds (merges 'Own fund'/'Own Fund' & reversed pairs)."""
+    if not source_str:
+        return frozenset()
+    tokens = set()
+    for part in str(source_str).split(","):
+        p = part.strip().lower()
+        if not p or p in ("n/a", "null", "none", "not applicable"):
+            continue
+        if p == "government" or "gob" in p:
+            tokens.add("Government")
+        elif "own fund" in p:
+            tokens.add("Own Fund")
+        elif "aid" in p or "grant" in p:
+            tokens.add("Aid or Grant")
+        elif "other source" in p:
+            tokens.add("Other Source Fund")
+        else:
+            tokens.add(part.strip())
+    return frozenset(tokens)
+
+
+def match_fund_filter(r: dict, fund: str) -> bool:
+    if not fund:
+        return True
+    f = fund.strip().lower()
+    ft = r.get("_fund_tokens", frozenset())
+    if f in ("government", "gob"):
+        return "Government" in ft
+    if f == "own fund":
+        return "Own Fund" in ft
+    if f in ("aid or grant", "aid", "grant"):
+        return "Aid or Grant" in ft
+    if f in ("other source fund", "other"):
+        return "Other Source Fund" in ft
+    return any(f == t.lower() for t in ft) or f in str(r.get("sourceOfFunds") or "").lower()
+
 
 def parse_amount_num(val):
     """Parses numeric or comma/currency-formatted BDT amounts into non-negative float, or None."""
@@ -241,6 +286,8 @@ def clean_tender_display_description(t: dict, in_place: bool = False) -> dict:
             "district",
             "procuringDistrict",
             "category",
+            "budgetType",
+            "sourceOfFunds",
             "invitationRefNo",
             "briefDescription",
         )
@@ -259,6 +306,7 @@ def clean_tender_display_description(t: dict, in_place: bool = False) -> dict:
     rec["_search_blob"] = search_blob
     rec["_sec_amt"] = sec_amt if sec_amt is not None else 0.0
     rec["_cost_amt"] = cost_amt if cost_amt is not None else 0.0
+    rec["_fund_tokens"] = parse_fund_tokens(rec.get("sourceOfFunds"))
     return rec
 
 
@@ -277,6 +325,7 @@ def build_meta(records: list) -> dict:
     districts_set = set()
     orgs_set = set()
     pes_set = set()
+    funds_set = set()
 
     for r in records:
         sm = r.get("_short_method")
@@ -291,11 +340,18 @@ def build_meta(records: list) -> dict:
         pe = r.get("procuringEntity")
         if pe:
             pes_set.add(str(pe).strip())
+        for tok in r.get("_fund_tokens", frozenset()):
+            funds_set.add(tok)
 
     ordered_methods = [m for m in ("OTM", "LTM", "RFQ", "DPM", "OSTETM", "QCBS", "SFB", "LCS", "TSTM") if m in methods_set]
     for m in sorted(methods_set):
         if m not in ordered_methods:
             ordered_methods.append(m)
+
+    ordered_funds = [f for f in FUND_SOURCE_ORDER if f in funds_set]
+    for f in sorted(funds_set):
+        if f not in ordered_funds:
+            ordered_funds.append(f)
 
     return {
         "natures": natures or ["Goods", "Services", "Works"],
@@ -303,6 +359,7 @@ def build_meta(records: list) -> dict:
         "districts": sorted(districts_set),
         "orgs": sorted(orgs_set),
         "pes": sorted(pes_set),
+        "funds": ordered_funds or list(FUND_SOURCE_ORDER),
     }
 
 
@@ -437,6 +494,7 @@ def record_matches_filters(
     max_sec=None,
     min_cost=None,
     max_cost=None,
+    fund: str = "",
 ) -> bool:
     if id_set is not None and r.get("id") not in id_set:
         return False
@@ -451,6 +509,8 @@ def record_matches_filters(
     if org and r.get("organization") != org:
         return False
     if pe and r.get("procuringEntity") != pe:
+        return False
+    if fund and not match_fund_filter(r, fund):
         return False
     if min_sec is not None or max_sec is not None:
         sec_val = r.get("_sec_amt", 0.0)
@@ -526,6 +586,7 @@ def get_tenders_api():
     district = norm_filter(request.args.get("district", ""))
     org = norm_filter(request.args.get("org", ""))
     pe = norm_filter(request.args.get("pe", ""))
+    fund = norm_filter(request.args.get("fund", ""))
     ids_param = request.args.get("ids", "").strip()
     include_meta = request.args.get("meta", "0").strip() == "1"
 
@@ -536,7 +597,7 @@ def get_tenders_api():
 
     id_set = {x.strip() for x in ids_param.split(",") if x.strip()} if ids_param else None
     has_range_filters = any(v is not None for v in (min_sec, max_sec, min_cost, max_cost))
-    has_filters = bool(q_tokens or nature or method or district or org or pe or id_set is not None or has_range_filters)
+    has_filters = bool(q_tokens or nature or method or district or org or pe or fund or id_set is not None or has_range_filters)
 
     now_bd_ts = now_bd().timestamp()
 
@@ -571,7 +632,7 @@ def get_tenders_api():
             r for r in active_pool
             if record_matches_filters(
                 r, q_tokens, nature, method, district, org, pe, id_set,
-                min_sec=min_sec, max_sec=max_sec, min_cost=min_cost, max_cost=max_cost,
+                min_sec=min_sec, max_sec=max_sec, min_cost=min_cost, max_cost=max_cost, fund=fund,
             )
         ]
         if _archived_cache["loaded"]:
@@ -580,7 +641,7 @@ def get_tenders_api():
                 r for r in arch_source
                 if record_matches_filters(
                     r, q_tokens, nature, method, district, org, pe, id_set,
-                    min_sec=min_sec, max_sec=max_sec, min_cost=min_cost, max_cost=max_cost,
+                    min_sec=min_sec, max_sec=max_sec, min_cost=min_cost, max_cost=max_cost, fund=fund,
                 )
             ]
             if newly_expired and len(filtered_archived) > 1:
@@ -591,7 +652,7 @@ def get_tenders_api():
                 r for r in newly_expired
                 if record_matches_filters(
                     r, q_tokens, nature, method, district, org, pe, id_set,
-                    min_sec=min_sec, max_sec=max_sec, min_cost=min_cost, max_cost=max_cost,
+                    min_sec=min_sec, max_sec=max_sec, min_cost=min_cost, max_cost=max_cost, fund=fund,
                 )
             ]
             arc_count = len(filtered_archived)
