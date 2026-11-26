@@ -631,7 +631,6 @@ export default function TenderExplorer({
     setRangeFilter((p) => (k === 'sec' ? { ...p, minSec: p.maxSec, maxSec: p.minSec } : { ...p, minCost: p.maxCost, maxCost: p.minCost }));
   }, []);
   const [selectedTender, setSelectedTender] = useState<Tender | null>(null);
-  const [showPdfPreview, setShowPdfPreview] = useState<boolean>(false);
   const [winningProbabilityTender, setWinningProbabilityTender] = useState<Tender | null>(null);
   const [tenderDiscount, setTenderDiscount] = useState<number>(4.5);
   const [currentPage, setCurrentPage] = useState(1);
@@ -801,21 +800,17 @@ export default function TenderExplorer({
   // Escape key to close open modals
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        if (showPdfPreview) {
-          setShowPdfPreview(false);
-        } else if (selectedTender) {
-          setSelectedTender(null);
-        }
+      if (e.key === 'Escape' && selectedTender) {
+        setSelectedTender(null);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedTender, showPdfPreview]);
+  }, [selectedTender]);
 
   // Lock background body scroll when modal is open
   React.useEffect(() => {
-    if (selectedTender || showPdfPreview) {
+    if (selectedTender) {
       document.body.style.overflow = 'hidden';
     } else {
       document.body.style.overflow = '';
@@ -823,7 +818,7 @@ export default function TenderExplorer({
     return () => {
       document.body.style.overflow = '';
     };
-  }, [selectedTender, showPdfPreview]);
+  }, [selectedTender]);
 
   // Resolve active dataset (always the default/local dataset)
   const activeTendersList = tenders;
@@ -1727,7 +1722,7 @@ export default function TenderExplorer({
         {selectedTender && (() => {
           const activeTender = sanitizeTenderRecord(selectedTender);
           return (
-            <div className="fixed inset-0 bg-black/70 backdrop-blur-xs flex justify-center items-center z-50 p-2 sm:p-4 overflow-hidden" onClick={() => { if (!showPdfPreview) setSelectedTender(null); }}>
+            <div className="fixed inset-0 bg-black/70 backdrop-blur-xs flex justify-center items-center z-50 p-2 sm:p-4 overflow-hidden" onClick={() => setSelectedTender(null)}>
               <div
                 id="tender-details-view"
                 className="bg-white border border-border-subtle rounded-2xl w-full max-w-[96vw] sm:max-w-5xl lg:max-w-6xl xl:max-w-7xl max-h-[92vh] sm:max-h-[90vh] shadow-2xl animate-fade-in text-on-surface flex flex-col overflow-hidden"
@@ -2010,15 +2005,6 @@ export default function TenderExplorer({
                   >
                     RETURN TO DIRECTORY
                   </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setShowPdfPreview(true)}
-                    className="flex-grow sm:flex-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 py-2.5 sm:py-3 rounded-xl font-bold font-mono text-xs flex items-center justify-center gap-2 cursor-pointer transition-all border border-indigo-200 shadow-3xs"
-                  >
-                    <FileText className="w-4 h-4 text-indigo-500" />
-                    PREVIEW PDF NOTICE
-                  </button>
                   <a
                     href={activeTender.tenderLink}
                     target="_blank"
@@ -2034,214 +2020,6 @@ export default function TenderExplorer({
             </div>
           );
         })()}
-
-        {/* PDF PRINT PREVIEW INTERACTIVE MODAL OVERLAY */}
-        {selectedTender && showPdfPreview && (
-          <div id="pdf-preview-modal" className="fixed inset-0 bg-slate-900/85 backdrop-blur-md flex flex-col justify-between z-55 overflow-hidden animate-fadeIn" onClick={() => setShowPdfPreview(false)}>
-
-            {/* Header Action Bar */}
-            <div className="bg-slate-950 text-white px-4 py-3 border-b border-slate-800 flex justify-between items-center z-10 shrink-0" onClick={e => e.stopPropagation()}>
-              <div className="flex items-center gap-2.5 text-left">
-                <div className="bg-amber-500/10 p-1.5 rounded-lg border border-amber-500/30">
-                  <FileText className="w-4 h-4 text-amber-500" />
-                </div>
-                <div>
-                  <h4 className="text-xs font-black font-mono tracking-wide">Document_Notice_ID_{selectedTender.id}.pdf</h4>
-                  <p className="text-[11px] text-slate-400 font-semibold font-sans">e-GP Registry Specification File Summary • A4 Sheet Preview</p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2 sm:gap-3">
-                <button
-                  onClick={() => handlePrintPdf(selectedTender)}
-                  className="bg-indigo-650 hover:bg-indigo-700 bg-indigo-600 text-white font-mono hover:text-white px-3 py-1.5 rounded-lg text-[10px] font-bold transition-all flex items-center gap-1.5 shadow-sm cursor-pointer select-none border border-indigo-500"
-                  title="Print specifications or save as official PDF file"
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>PRINT / SAVE PDF</span>
-                </button>
-                <button
-                  onClick={() => handleDownloadTxt(selectedTender)}
-                  className="bg-slate-800 hover:bg-slate-700 text-slate-205 text-slate-200 font-mono px-3 py-1.5 rounded-lg text-[10px] font-bold transition-all flex items-center gap-1.5 shadow-sm cursor-pointer select-none border border-slate-700"
-                  title="Download notice records as raw plain text spec"
-                >
-                  <Download className="w-3.5 h-3.5 text-slate-400" />
-                  <span>RAW TXT SUMMARY</span>
-                </button>
-                <button
-                  onClick={() => setShowPdfPreview(false)}
-                  className="text-slate-400 hover:text-white hover:bg-slate-800 p-1.5 rounded-full transition-all text-xs cursor-pointer focus:outline-none flex items-center justify-center"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-
-            {/* Interactive Document Area */}
-            <div className="flex-1 overflow-y-auto p-4 sm:p-8 bg-slate-900/30" onClick={e => e.stopPropagation()}>
-              <div
-                id="simulated-pdf-sheet"
-                className="bg-white text-slate-800 max-w-3xl mx-auto p-6 sm:p-12 rounded-lg shadow-2xl border border-slate-300 relative text-left select-text font-sans scroll-smooth"
-                style={{ minHeight: '297mm' }}
-              >
-                {/* Seal Draft Background Watermark */}
-                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 select-none pointer-events-none opacity-[0.035] -rotate-45 font-mono text-center z-0 w-full">
-                  <div className="text-[34px] sm:text-[45px] font-black tracking-widest text-[#1e293b] leading-none mb-2">DORPOTRO SMART</div>
-                  <div className="text-[20px] sm:text-[25px] font-bold text-[#1e293b]">E-GP CO-PILOT SPEC</div>
-                </div>
-
-                {/* Document Header */}
-                <div className="text-center border-b-2 border-slate-900 pb-4 mb-6 relative z-1">
-                  <div className="text-[11px] sm:text-[13px] font-extrabold uppercase tracking-wider text-slate-900">Government of the People's Republic of Bangladesh</div>
-                  <div className="text-[10px] sm:text-[11.5px] font-bold text-slate-600 mt-0.5">{selectedTender.ministry}</div>
-                  {selectedTender.organization && <div className="text-[10px] sm:text-[11px] font-medium text-slate-500">{selectedTender.organization}</div>}
-                  {selectedTender.procuringEntity && <div className="text-[11px] sm:text-[10.5px] font-semibold text-slate-400 font-mono">{selectedTender.procuringEntity}</div>}
-
-                  <h2 className="text-base sm:text-lg font-black text-blue-800 mt-4 uppercase tracking-normal">Tender Notice Specifications</h2>
-                  <div className="text-[11px]/none font-bold text-slate-500 font-mono mt-1.5">CONSOLIDATED E-GP SPECIFICATION SHEET • TENDER ID: {selectedTender.id}</div>
-                </div>
-
-                {/* Detailed specification metrics table */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-3.5 text-xs border border-slate-200 p-4 sm:p-5 rounded-lg bg-slate-50/50 mb-6 relative z-1 font-sans">
-                  <div>
-                    <span className="text-[11px] font-mono text-slate-400 font-bold uppercase block">Tender Proposal ID</span>
-                    <span className="text-slate-800 font-bold block mt-0.5">{selectedTender.id}</span>
-                  </div>
-                  <div>
-                    <span className="text-[11px] font-mono text-slate-400 font-bold uppercase block">Scheduled Publication Date</span>
-                    <span className="text-slate-800 font-semibold block mt-0.5">{selectedTender.publicationDate || 'N/A'}</span>
-                  </div>
-                  <div>
-                    <span className="text-[11px] font-mono text-slate-400 font-bold uppercase block">Invitation Reference Number</span>
-                    <span className="text-slate-800 font-mono font-semibold block mt-0.5 break-all">{selectedTender.invitationRefNo || 'N/A'}</span>
-                  </div>
-                  <div>
-                    <span className="text-[11px] font-mono text-slate-400 font-bold uppercase block">Document Last Selling Date</span>
-                    <span className="text-slate-800 font-semibold block mt-0.5 text-amber-700">{selectedTender.documentLastSellingDate || 'N/A'}</span>
-                  </div>
-                  <div>
-                    <span className="text-[11px] font-mono text-slate-400 font-bold uppercase block">Procurement Method</span>
-                    <span className="text-slate-800 font-bold block mt-0.5">{selectedTender.procurementMethod || 'N/A'}</span>
-                  </div>
-                  <div>
-                    <span className="text-[11px] font-mono text-slate-400 font-bold uppercase block">Budget Type / Fund Source</span>
-                    <span className="text-slate-800 font-semibold block mt-0.5">{selectedTender.budgetType} ({selectedTender.sourceOfFunds})</span>
-                  </div>
-                  <div>
-                    <span className="text-[11px] font-mono text-slate-400 font-bold uppercase block">Package Number</span>
-                    <span className="text-indigo-700 font-semibold block mt-0.5 font-mono">{selectedTender.packageNo || 'N/A'}</span>
-                  </div>
-                  <div>
-                    <span className="text-[11px] font-mono text-slate-400 font-bold uppercase block">Procurement Category</span>
-                    <span className="text-slate-800 font-semibold block mt-0.5 truncate text-[11px]" title={selectedTender.category}>{selectedTender.category || 'N/A'}</span>
-                  </div>
-                  <div className="md:col-span-2">
-                    <span className="text-[11px] font-mono text-slate-400 font-bold uppercase block">Project Name</span>
-                    <span className="text-slate-800 font-bold block mt-0.5 text-[11px] leading-snug">{selectedTender.projectName || 'N/A'}</span>
-                  </div>
-                  <div className="md:col-span-2 border-t border-slate-100 pt-3">
-                    <span className="text-[11px] font-mono text-slate-400 font-bold uppercase block">Package Description (Scope of Works)</span>
-                    <span className="text-slate-700 font-medium block mt-0.5 whitespace-pre-wrap text-[11px] leading-relaxed">{selectedTender.packageDescription || selectedTender.briefDescription || 'N/A'}</span>
-                  </div>
-                  <div className="border-t border-slate-100 pt-3">
-                    <span className="text-[11px] font-mono text-slate-400 font-bold uppercase block">Document Purchasing Price</span>
-                    <span className="text-emerald-700 font-black block mt-0.5">৳ {selectedTender.documentPrice}</span>
-                  </div>
-                  <div className="border-t border-slate-100 pt-3">
-                    <span className="text-[11px] font-mono text-slate-400 font-bold uppercase block">Tender Security Bank Guarantee</span>
-                    <span className="text-amber-700 font-black block mt-0.5">৳ {selectedTender.securityAmount?.toLocaleString() || '0'}</span>
-                  </div>
-                </div>
-
-                {/* Eligibility text box representation */}
-                <div className="mb-6 relative z-1 text-xs font-sans">
-                  <h3 className="font-mono text-[11px] font-bold text-slate-900 border-b border-slate-300 pb-1.5 mb-2 uppercase tracking-wide">Tenderer Eligibility & Compliance Checklist</h3>
-                  <div className="bg-slate-100 border border-slate-200 p-4 rounded-lg text-slate-700 leading-relaxed whitespace-pre-wrap text-[11px]">
-                    {selectedTender.eligibility || 'Standard e-GP Bidding Document guidelines and license class requirements apply.'}
-                  </div>
-                </div>
-
-                {/* Invitation Representative details mapping */}
-                <div className="flex flex-col sm:flex-row justify-between items-start gap-4 border-t border-slate-200 pt-5 relative z-1 text-xs">
-                  <div className="space-y-1">
-                    <h4 className="font-bold text-slate-900 uppercase text-[11px] font-mono mb-2 tracking-wide">Official Inviting Tender (PE Representative)</h4>
-                    <div className="space-y-1 text-slate-600 text-[11px]">
-                      <div><span className="font-semibold text-slate-400">Name:</span> <strong className="text-slate-800">{selectedTender.officialInviter || 'N/A'}</strong></div>
-                      <div><span className="font-semibold text-slate-400">Designation:</span> {selectedTender.officialDesignation || 'N/A'}</div>
-                      <div><span className="font-semibold text-slate-400">Phone/Fax:</span> <span className="font-mono text-slate-850 font-semibold">{selectedTender.phone || 'N/A'}</span></div>
-                      <div><span className="font-semibold text-slate-400">Address:</span> <span className="text-slate-700 font-medium">{selectedTender.officialAddress || 'N/A'}</span></div>
-                    </div>
-                  </div>
-
-                  <div className="w-56 text-right sm:self-end mt-4 sm:mt-0 shrink-0">
-                    <div className="border-b border-dashed border-slate-400 h-10 w-full mb-1"></div>
-                    <span className="text-[11px] font-mono text-slate-400 font-bold uppercase block tracking-wider">Authorized Signature & Seal</span>
-                    <span className="text-[10px] text-slate-400 font-semibold block">Office of the Procuring Entity</span>
-                  </div>
-                </div>
-
-                {/* Print verification stamp footer */}
-                <div className="border-t border-slate-200 pt-4 mt-6 flex justify-between items-center text-[11px] text-slate-400 font-semibold font-mono relative z-1">
-                  <div>DORPOTRO SMART SPECIFICATIONS SHEETS</div>
-                  <div>PRINT TIMESTAMP: {new Date().toLocaleString()}</div>
-                </div>
-
-              </div>
-            </div>
-
-            {/* Bottom emulator tray */}
-            <div className="bg-slate-950 text-white px-4 py-2 border-t border-slate-800 text-[10px] font-mono text-center flex-shrink-0 flex justify-between items-center z-10" onClick={e => e.stopPropagation()}>
-              <span className="text-slate-400">A4 LIVE WORKSPACE SPEC PREVIEW</span>
-              <span className="text-amber-500 font-bold">READY FOR EXPORT / LOCAL DOWNLOAD</span>
-            </div>
-
-          </div>
-        )}
-
-        {/* Sticky bottom Ad Bar for Free Users */}
-        {userSub === 'free' && (
-          <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 mt-6 text-white shadow-xl flex flex-col md:flex-row items-center justify-between gap-4 select-none relative overflow-hidden">
-            <div className="absolute top-0 right-0 transform translate-x-12 -translate-y-6 w-32 h-32 bg-amber-500/10 rounded-full blur-2xl pointer-events-none"></div>
-            <div className="absolute bottom-0 left-0 transform -translate-x-12 translate-y-6 w-32 h-32 bg-indigo-500/10 rounded-full blur-2xl pointer-events-none"></div>
-
-            <div className="flex items-center gap-3 w-full md:w-auto z-10">
-              <span className="bg-amber-500 text-amber-950 animate-pulse text-[11px] font-black tracking-widest leading-none px-2 py-1 rounded font-mono uppercase shrink-0">
-                Google Ads
-              </span>
-              <div className="space-y-0.5 text-left">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                  <span className="text-[11px] font-bold text-slate-200">Pre-Qualified Bid Bonds & Cash Limits</span>
-                  <span className="text-[11px] font-mono text-slate-500 font-semibold text-[10px] uppercase tracking-wider">Account: {googleAdsAccount}</span>
-                </div>
-                <p className="text-[10px] text-slate-400 max-w-xl leading-snug font-sans">
-                  {activeAdType === 'google'
-                    ? `Secure instant BG limit facilities mapped securely inside AdSlot ${googleAdsSlot}.`
-                    : `Partner: ${customAdTitle} - ${customAdText}`
-                  }
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3 shrink-0 z-10 w-full md:w-auto justify-end border-t md:border-t-0 border-slate-800 pt-3 md:pt-0">
-              {activeAdType === 'custom' && customAdImage && (
-                <img
-                  src={customAdImage}
-                  alt="Partner ad"
-                  referrerPolicy="no-referrer"
-                  className="w-24 h-10 object-cover rounded border border-slate-800 hidden md:block select-none"
-                />
-              )}
-              <a
-                href={activeAdType === 'google' ? `https://google.com/adsense` : customAdLink}
-                target="_blank"
-                rel="noreferrer"
-                className="bg-amber-500 hover:bg-amber-400 text-slate-950 px-4 py-2 rounded-xl text-xs font-bold font-mono tracking-wider transition-all shadow-md text-center inline-block w-full md:w-auto cursor-pointer"
-              >
-                {activeAdType === 'google' ? 'ADSENSE INFO' : 'VISIT SPONSOR'}
-              </a>
-            </div>
-          </div>
-        )}
 
         {/* AI WINNING PROBABILITY MODAL OVERLAY */}
         {winningProbabilityTender && (
