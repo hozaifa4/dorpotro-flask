@@ -8,7 +8,12 @@ import time
 import threading
 import urllib.request
 from datetime import datetime, timedelta, timezone
-from flask import Flask, jsonify, make_response, request, send_from_directory
+from flask import Flask, Response, jsonify, make_response, request, send_from_directory
+
+try:
+    import orjson as _orjson
+except ImportError:
+    _orjson = None
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DIST_DIR = os.path.join(BASE_DIR, "dist")
@@ -49,7 +54,19 @@ _archived_cache = {
     "merged_meta": None,
 }
 
-ACTIVE_TTL_SECONDS = 180
+_analytics_bytes_cache = {
+    "source_ts": 0.0,
+    "computed_at": 0.0,
+    "body": None,
+}
+
+_init_page_bytes_cache = {
+    "source_ts": 0.0,
+    "computed_at": 0.0,
+    "body": None,
+}
+
+ACTIVE_TTL_SECONDS = 300
 ARCHIVED_TTL_SECONDS = 1800
 
 ANALYTICS_KEYS = (
@@ -364,11 +381,11 @@ def build_meta(records: list) -> dict:
 
 
 def fetch_r2_json(url: str, timeout: int = 10):
-    """Fetches JSON from Cloudflare R2 using gzip compression for 10x faster transfer."""
+    """Fetches JSON from Cloudflare R2 using gzip compression and orjson for fastest parsing."""
     req = urllib.request.Request(
         url,
         headers={
-            "User-Agent": "Dorpotro-Flask-Backend/2.1",
+            "User-Agent": "Dorpotro-Flask-Backend/2.2",
             "Accept-Encoding": "gzip",
         },
     )
@@ -379,6 +396,8 @@ def fetch_r2_json(url: str, timeout: int = 10):
         encoding = (resp.headers.get("Content-Encoding") or "").lower()
         if encoding == "gzip" or raw_bytes[:2] == b"\x1f\x8b":
             raw_bytes = gzip.decompress(raw_bytes)
+        if _orjson is not None:
+            return _orjson.loads(raw_bytes)
         return json.loads(raw_bytes.decode("utf-8"))
 
 
@@ -534,10 +553,20 @@ def record_matches_filters(
     return True
 
 
-def cached_json_response(payload: dict, max_age: int = 30, s_maxage: int = 120) -> object:
-    resp = make_response(jsonify(payload), 200)
-    resp.headers["Cache-Control"] = f"public, max-age={max_age}, s-maxage={s_maxage}, stale-while-revalidate=600"
+def dumps_json_bytes(payload: dict) -> bytes:
+    if _orjson is not None:
+        return _orjson.dumps(payload)
+    return json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+
+
+def cached_json_bytes_response(body: bytes, max_age: int = 30, s_maxage: int = 300, swr: int = 1800) -> Response:
+    resp = Response(body, status=200, mimetype="application/json")
+    resp.headers["Cache-Control"] = f"public, max-age={max_age}, s-maxage={s_maxage}, stale-while-revalidate={swr}"
     return resp
+
+
+def cached_json_response(payload: dict, max_age: int = 30, s_maxage: int = 300, swr: int = 1800) -> Response:
+    return cached_json_bytes_response(dumps_json_bytes(payload), max_age=max_age, s_maxage=s_maxage, swr=swr)
 
 
 @app.route("/")
@@ -599,11 +628,27 @@ def get_tenders_api():
     has_range_filters = any(v is not None for v in (min_sec, max_sec, min_cost, max_cost))
     has_filters = bool(q_tokens or nature or method or district or org or pe or fund or id_set is not None or has_range_filters)
 
+    now_ts = time.time()
+    is_default_init_page = (
+        tab == "active"
+        and not has_filters
+        and page_raw in ("", "1")
+        and limit_raw in ("", "16")
+        and include_meta
+    )
+    if (
+        is_default_init_page
+        and _init_page_bytes_cache["body"] is not None
+        and _init_page_bytes_cache["source_ts"] == _active_cache["fetched_at"]
+        and _init_page_bytes_cache.get("arch_loaded") == _archived_cache["loaded"]
+        and (now_ts - _init_page_bytes_cache["computed_at"]) < 60
+    ):
+        return cached_json_bytes_response(_init_page_bytes_cache["body"], max_age=30, s_maxage=300, swr=1800)
+
     now_bd_ts = now_bd().timestamp()
 
-    # Load archived dataset on the server ONLY when user filters/searches or views archived/all tabs
-    # (keeps initial unfiltered Active cold-start ~0.2s while guaranteeing accurate filtered Archived counts)
-    need_archived = tab in ("archived", "all") or has_filters
+    # Load 19 MB archived dataset ONLY when viewing Archived/All tabs (never block Active filters!)
+    need_archived = tab in ("archived", "all")
     if need_archived:
         ensure_archived_loaded()
 
@@ -635,40 +680,56 @@ def get_tenders_api():
                 min_sec=min_sec, max_sec=max_sec, min_cost=min_cost, max_cost=max_cost, fund=fund,
             )
         ]
-        if _archived_cache["loaded"]:
-            arch_source = (newly_expired + _archived_cache["records"]) if newly_expired else _archived_cache["records"]
-            filtered_archived = [
-                r for r in arch_source
-                if record_matches_filters(
-                    r, q_tokens, nature, method, district, org, pe, id_set,
-                    min_sec=min_sec, max_sec=max_sec, min_cost=min_cost, max_cost=max_cost, fund=fund,
-                )
-            ]
-            if newly_expired and len(filtered_archived) > 1:
-                sort_records(filtered_archived)
-            arc_count = len(filtered_archived)
-        else:
-            filtered_archived = [
-                r for r in newly_expired
-                if record_matches_filters(
-                    r, q_tokens, nature, method, district, org, pe, id_set,
-                    min_sec=min_sec, max_sec=max_sec, min_cost=min_cost, max_cost=max_cost, fund=fund,
-                )
-            ]
-            arc_count = len(filtered_archived)
+
+        # Smart fallback: if searching a specific numeric Tender ID (not found in Active)
+        # or viewing a Watchlist containing archived IDs, load archived so lookup still succeeds.
+        if not need_archived:
+            missing_watchlist = id_set is not None and len(filtered_active) < len(id_set)
+            numeric_id_missing = q_raw.isdigit() and len(q_raw) >= 4 and not any(
+                q_raw in r.get("id", "") for r in filtered_active
+            )
+            if missing_watchlist or numeric_id_missing:
+                need_archived = True
+                ensure_archived_loaded()
 
         act_count = len(filtered_active)
-        all_count = act_count + arc_count
+
+        if need_archived:
+            if _archived_cache["loaded"]:
+                arch_source = (newly_expired + _archived_cache["records"]) if newly_expired else _archived_cache["records"]
+                filtered_archived = [
+                    r for r in arch_source
+                    if record_matches_filters(
+                        r, q_tokens, nature, method, district, org, pe, id_set,
+                        min_sec=min_sec, max_sec=max_sec, min_cost=min_cost, max_cost=max_cost, fund=fund,
+                    )
+                ]
+                if newly_expired and len(filtered_archived) > 1:
+                    sort_records(filtered_archived)
+            else:
+                filtered_archived = [
+                    r for r in newly_expired
+                    if record_matches_filters(
+                        r, q_tokens, nature, method, district, org, pe, id_set,
+                        min_sec=min_sec, max_sec=max_sec, min_cost=min_cost, max_cost=max_cost, fund=fund,
+                    )
+                ]
+            arc_count = len(filtered_archived)
+            all_count = act_count + arc_count
+        else:
+            filtered_archived = []
+            arc_count = None
+            all_count = None
 
     if tab == "active":
         target_list = filtered_active
         tab_total = act_count
     elif tab == "archived":
         target_list = filtered_archived
-        tab_total = arc_count
+        tab_total = arc_count or 0
     else:
         target_list = sort_records(filtered_active + filtered_archived) if (filtered_active and filtered_archived) else (filtered_active or filtered_archived)
-        tab_total = all_count
+        tab_total = all_count or 0
 
     # Check ID match banner (matches frontend `y.length >= 4` ID banner across active & archived)
     id_match_obj = None
@@ -716,7 +777,15 @@ def get_tenders_api():
     if include_meta:
         payload["meta"] = _archived_cache["merged_meta"] or _active_cache["meta"] or build_meta(active_pool)
 
-    return cached_json_response(payload, max_age=30, s_maxage=120)
+    body = dumps_json_bytes(payload)
+    if is_default_init_page:
+        _init_page_bytes_cache.update({
+            "source_ts": _active_cache["fetched_at"],
+            "arch_loaded": _archived_cache["loaded"],
+            "computed_at": now_ts,
+            "body": body,
+        })
+    return cached_json_bytes_response(body, max_age=30, s_maxage=300, swr=1800)
 
 
 @app.route("/api/analytics")
@@ -724,23 +793,36 @@ def get_analytics_api():
     """
     Lightweight slim dataset loaded ONLY when the user opens the Tender Analytics Hub tab.
     Omits heavy descriptions, addresses, and eligibility paragraphs (~95% smaller).
+    Cached in memory as serialized JSON bytes for <1ms warm responses.
     """
     ensure_active_loaded()
+    now_ts = time.time()
+    if (
+        _analytics_bytes_cache["body"] is not None
+        and _analytics_bytes_cache["source_ts"] == _active_cache["fetched_at"]
+        and (now_ts - _analytics_bytes_cache["computed_at"]) < 60
+    ):
+        return cached_json_bytes_response(_analytics_bytes_cache["body"], max_age=60, s_maxage=600, swr=3600)
+
     now_bd_ts = now_bd().timestamp()
     slim = [
         {k: r.get(k, "") for k in ANALYTICS_KEYS if r.get(k) not in ("", None)}
         for r in _active_cache["records"]
         if r["_sell_ts"] >= now_bd_ts
     ]
-    return cached_json_response(
+    body = dumps_json_bytes(
         {
             "total": len(slim),
             "last_updated": _active_cache["last_updated"],
             "tenders": slim,
-        },
-        max_age=60,
-        s_maxage=300,
+        }
     )
+    _analytics_bytes_cache.update({
+        "source_ts": _active_cache["fetched_at"],
+        "computed_at": now_ts,
+        "body": body,
+    })
+    return cached_json_bytes_response(body, max_age=60, s_maxage=600, swr=3600)
 
 
 @app.route("/sw.js")

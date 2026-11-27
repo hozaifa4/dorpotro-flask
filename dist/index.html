@@ -21,41 +21,20 @@
     <meta name="theme-color" content="#0f172a" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 
-    <!-- 📊 Google Analytics 4 (GA4) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-D4YRLHTP4M"></script>
+    <!-- ⚡ Parallel API Prefetch (eliminates JS -> API serial waterfall on landing) -->
     <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'G-D4YRLHTP4M');
+      if (location.pathname === '/' || location.pathname === '/index.html') {
+        window.__DP_INIT_PROMISE__ = fetch('/api/tenders?page=1&limit=16&tab=active&meta=1', { priority: 'high' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .catch(function () { return null; });
+      }
     </script>
-
-    <!-- 🔥 Microsoft Clarity (Heatmaps & Session Recordings) -->
-    <script type="text/javascript">
-      (function(c,l,a,r,i,t,y){
-        c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-        t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-        y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-      })(window, document, "clarity", "script", "ya1kwjduvs");
-    </script>
-
-    <!-- ⚡ Vercel Web Analytics -->
-    <script>
-      window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
-    </script>
-    <script defer src="/_vercel/insights/script.js"></script>
-
-    <!-- 🚀 Vercel Speed Insights (Core Web Vitals & Real Experience Score) -->
-    <script>
-      window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
-    </script>
-    <script defer src="/_vercel/speed-insights/script.js"></script>
 
     <link rel="dns-prefetch" href="https://fonts.googleapis.com">
     <link rel="dns-prefetch" href="https://fonts.gstatic.com">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <style>
       * {
@@ -77,11 +56,50 @@
         display: none !important;
       }
     </style>
-    <script type="module" crossorigin src="/assets/index-Uw7YIy0f.js?v=5.2"></script>
+    <link rel="stylesheet" crossorigin fetchpriority="high" href="/assets/index-Wty5Lcr0.css?v=5.3">
+    <script type="module" crossorigin fetchpriority="high" src="/assets/index-Uw7YIy0f.js?v=5.3"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-icons-DX_nn9bc.js">
-    <link rel="modulepreload" crossorigin href="/assets/vendor-charts-ej_41Lsb.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-motion-g0aTdGad.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-Wty5Lcr0.css?v=5.2">
+
+    <!-- ⚡ Vercel Web Analytics & Speed Insights -->
+    <script>
+      window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+      window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
+    </script>
+    <script defer src="/_vercel/insights/script.js"></script>
+    <script defer src="/_vercel/speed-insights/script.js"></script>
+
+    <!-- 📊 Deferred GA4 & 🔥 Microsoft Clarity (loads after initial render so startup stays fast) -->
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      (function () {
+        var loaded = false;
+        function loadTelemetry() {
+          if (loaded) return;
+          loaded = true;
+          var ga = document.createElement('script');
+          ga.async = true;
+          ga.src = 'https://www.googletagmanager.com/gtag/js?id=G-D4YRLHTP4M';
+          document.head.appendChild(ga);
+          gtag('js', new Date());
+          gtag('config', 'G-D4YRLHTP4M');
+
+          (function(c,l,a,r,i,t,y){
+            c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+            t=l.createElement(r);t.async=1;t.src='https://www.clarity.ms/tag/'+i;
+            y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+          })(window, document, 'clarity', 'script', 'ya1kwjduvs');
+        }
+        window.addEventListener('load', function () {
+          if ('requestIdleCallback' in window) {
+            requestIdleCallback(loadTelemetry, { timeout: 2000 });
+          } else {
+            setTimeout(loadTelemetry, 1200);
+          }
+        }, { once: true });
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
