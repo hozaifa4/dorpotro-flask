@@ -71,6 +71,12 @@ _init_page_bytes_cache = {
     "body": None,
 }
 
+_pes_bytes_cache = {
+    "source_ts": 0.0,
+    "arch_loaded": False,
+    "body": None,
+}
+
 ACTIVE_TTL_SECONDS = 300
 ARCHIVED_TTL_SECONDS = 1800
 
@@ -84,7 +90,6 @@ ANALYTICS_KEYS = (
     "organization",
     "estimatedCostAmt",
     "publicationDate",
-    "tenderLink",
 )
 
 MONTH_MAP = {
@@ -941,10 +946,16 @@ def get_tenders_api():
         "tenders": page_items,
     }
     if include_meta:
-        payload["meta"] = _archived_cache["merged_meta"] or _active_cache["meta"] or build_meta(active_pool)
+        full_meta = _archived_cache["merged_meta"] or _active_cache["meta"] or build_meta(active_pool)
+        include_full_pes = request.args.get("full_pes", "0").strip() == "1"
+        if include_full_pes:
+            payload["meta"] = full_meta
+        else:
+            # Omit 50+ KB `pes` list from critical initial payload; fetched lazily via /api/meta/pes
+            payload["meta"] = {k: v for k, v in full_meta.items() if k != "pes"}
 
     body = dumps_json_bytes(payload)
-    if is_default_init_page:
+    if is_default_init_page and request.args.get("full_pes", "0").strip() != "1":
         _init_page_bytes_cache.update({
             "source_ts": _active_cache["fetched_at"],
             "arch_loaded": _archived_cache["loaded"],
@@ -954,11 +965,37 @@ def get_tenders_api():
     return cached_json_bytes_response(body, max_age=30, s_maxage=300, swr=1800)
 
 
+@app.route("/api/meta/pes")
+def get_meta_pes_api():
+    """
+    On-demand cached Procuring Entities (PE) dropdown list (~50 KB raw).
+    Separated from initial /api/tenders?meta=1 so first paint stays ~40% lighter.
+    """
+    ensure_active_loaded()
+    arch_loaded = bool(_archived_cache["loaded"])
+    if (
+        _pes_bytes_cache["body"] is not None
+        and _pes_bytes_cache["source_ts"] == _active_cache["fetched_at"]
+        and _pes_bytes_cache["arch_loaded"] == arch_loaded
+    ):
+        return cached_json_bytes_response(_pes_bytes_cache["body"], max_age=300, s_maxage=1800, swr=3600)
+
+    meta_src = _archived_cache["merged_meta"] or _active_cache["meta"] or {}
+    pes = meta_src.get("pes", [])
+    body = dumps_json_bytes({"pes": pes, "count": len(pes)})
+    _pes_bytes_cache.update({
+        "source_ts": _active_cache["fetched_at"],
+        "arch_loaded": arch_loaded,
+        "body": body,
+    })
+    return cached_json_bytes_response(body, max_age=300, s_maxage=1800, swr=3600)
+
+
 @app.route("/api/analytics")
 def get_analytics_api():
     """
     Lightweight slim dataset loaded ONLY when the user opens the Tender Analytics Hub tab.
-    Omits heavy descriptions, addresses, and eligibility paragraphs (~95% smaller).
+    Omits heavy descriptions, addresses, tenderLink, and eligibility paragraphs (~96% smaller).
     Cached in memory as serialized JSON bytes for <1ms warm responses.
     """
     ensure_active_loaded()
@@ -971,11 +1008,19 @@ def get_analytics_api():
         return cached_json_bytes_response(_analytics_bytes_cache["body"], max_age=60, s_maxage=600, swr=3600)
 
     now_bd_ts = now_bd().timestamp()
-    slim = [
-        {k: r.get(k, "") for k in ANALYTICS_KEYS if r.get(k) not in ("", None)}
-        for r in _active_cache["records"]
-        if r["_sell_ts"] >= now_bd_ts
-    ]
+    slim = []
+    for r in _active_cache["records"]:
+        if r["_sell_ts"] < now_bd_ts:
+            continue
+        item = {}
+        for k in ANALYTICS_KEYS:
+            v = r.get(k)
+            if v in ("", None):
+                continue
+            if k == "packageDescription" and isinstance(v, str) and len(v) > 160:
+                v = v[:157] + "..."
+            item[k] = v
+        slim.append(item)
     body = dumps_json_bytes(
         {
             "total": len(slim),
