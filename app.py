@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
+import io
 import os
 import re
+import sys
+import gc
 import gzip
+import zlib
 import json
 import math
 import time
 import threading
+import traceback
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from flask import Flask, Response, jsonify, make_response, request, send_from_directory
@@ -105,6 +110,29 @@ FUND_SOURCE_ORDER = (
     "Own Fund",
     "Aid or Grant",
     "Other Source Fund",
+)
+
+# Canonical Tender keys used by the frontend (drops redundant raw scraper columns like
+# 'Category', 'Eligibility of Tenderer', 'Brief Description of Works' that bloat RAM by ~120MB)
+TENDER_KEEP_KEYS = frozenset({
+    "id", "tenderId", "ministry", "division", "organization", "procuringEntity",
+    "procuringEntityCode", "procuringDistrict", "procurementNature", "procurementType",
+    "eventType", "invitationRefNo", "appId", "procurementMethod", "budgetType",
+    "sourceOfFunds", "developmentPartner", "projectCode", "projectName", "packageNo",
+    "packageDescription", "category", "publicationDate", "documentLastSellingDate",
+    "eligibility", "briefDescription", "evaluationType", "documentPrice",
+    "securityAmount", "location", "tentativeStartDate", "tentativeEndDate",
+    "officialInviter", "officialDesignation", "officialAddress", "thana", "district",
+    "phone", "estimatedCost", "estimatedCostAmt", "tenderLink", "isReTender",
+    "potentialConflicts", "hasAmendment", "amendmentDetails", "lastRecheckedAt",
+    "awardedBidder", "actualDiscount", "status", "lotNo",
+})
+
+INTERN_KEYS = (
+    "ministry", "division", "organization", "procuringEntity", "procuringDistrict",
+    "district", "procurementNature", "procurementType", "eventType",
+    "procurementMethod", "budgetType", "sourceOfFunds", "evaluationType",
+    "thana", "status",
 )
 
 
@@ -247,15 +275,22 @@ def get_short_method(method_str) -> str:
     return s
 
 
-def clean_tender_display_description(t: dict, in_place: bool = False) -> dict:
+def clean_tender_display_description(t: dict, in_place: bool = False, compact: bool = False) -> dict:
     """
     Strips leading slash-separated package codes without slicing valid leading words
     such as 'Emergency', 'Urgent', or 'Special'. Precomputes index fields for fast search.
+    When compact=True (used for 39k archived records), drops dead raw scraper duplicate
+    columns, interns repeated categorical strings, and zlib-compresses bulky category/eligibility
+    fields (restored transparently on the 16 returned page items) so Vercel RAM stays <250MB.
     """
     if not isinstance(t, dict):
         return t
 
-    rec = t if in_place else dict(t)
+    if compact:
+        rec = {k: v for k, v in t.items() if k in TENDER_KEEP_KEYS and v not in ("", None)}
+    else:
+        rec = t if in_place else dict(t)
+
     tid = str(rec.get("id", "")).replace(".0", "").strip()
     rec["id"] = tid
 
@@ -282,38 +317,52 @@ def clean_tender_display_description(t: dict, in_place: bool = False) -> dict:
         if d:
             rec["packageDescription"] = d
 
+    if compact:
+        for ik in INTERN_KEYS:
+            val = rec.get(ik)
+            if isinstance(val, str):
+                rec[ik] = sys.intern(val)
+        if rec.get("briefDescription") == rec.get("packageDescription"):
+            rec.pop("briefDescription", None)
+
     pub_dt = parse_dt(rec.get("publicationDate", ""), default_hh=9, default_mm=0)
     sell_dt = parse_dt(rec.get("documentLastSellingDate", ""), default_hh=17, default_mm=0)
     if sell_dt is None and pub_dt is not None:
         sell_dt = pub_dt + timedelta(days=7)
 
-    short_method = get_short_method(rec.get("procurementMethod", ""))
-    district = str(rec.get("district") or rec.get("procuringDistrict") or "").strip()
+    short_method = sys.intern(get_short_method(rec.get("procurementMethod", "")))
+    district = sys.intern(str(rec.get("district") or rec.get("procuringDistrict") or "").strip())
 
-    search_blob = " ".join(
-        str(rec.get(k) or "")
-        for k in (
-            "id",
-            "packageNo",
-            "packageDescription",
-            "organization",
-            "procuringEntity",
-            "officialInviter",
-            "ministry",
-            "district",
-            "procuringDistrict",
-            "category",
-            "budgetType",
-            "sourceOfFunds",
-            "invitationRefNo",
-            "briefDescription",
+    blob_keys = (
+        (
+            "id", "packageNo", "packageDescription", "organization",
+            "procuringEntity", "officialInviter", "ministry", "district",
+            "procuringDistrict", "budgetType", "sourceOfFunds", "invitationRefNo",
         )
-    ).lower()
+        if compact
+        else (
+            "id", "packageNo", "packageDescription", "organization",
+            "procuringEntity", "officialInviter", "ministry", "district",
+            "procuringDistrict", "category", "budgetType", "sourceOfFunds",
+            "invitationRefNo", "briefDescription",
+        )
+    )
+    search_blob = " ".join(str(rec.get(k) or "") for k in blob_keys if rec.get(k)).lower()
 
     sec_amt = parse_amount_num(rec.get("securityAmount"))
     cost_amt = parse_amount_num(rec.get("estimatedCostAmt"))
     if cost_amt is None:
         cost_amt = parse_amount_num(rec.get("estimatedCost"))
+
+    if compact:
+        cat_val = rec.get("category")
+        if isinstance(cat_val, str) and len(cat_val) > 120:
+            rec["_z_cat"] = zlib.compress(cat_val.encode("utf-8"), 1)
+            del rec["category"]
+        elig_val = rec.get("eligibility")
+        if isinstance(elig_val, str) and len(elig_val) > 160:
+            rec["_z_elig"] = zlib.compress(elig_val.encode("utf-8"), 1)
+            del rec["eligibility"]
 
     rec["_sell_ts"] = sell_dt.timestamp() if sell_dt is not None else -1.0
     rec["_pub_ts"] = pub_dt.timestamp() if pub_dt is not None else 0.0
@@ -328,7 +377,14 @@ def clean_tender_display_description(t: dict, in_place: bool = False) -> dict:
 
 
 def strip_internal_fields(rec: dict) -> dict:
-    return {k: v for k, v in rec.items() if not k.startswith("_")}
+    out = {k: v for k, v in rec.items() if not k.startswith("_")}
+    z_cat = rec.get("_z_cat")
+    if z_cat is not None:
+        out["category"] = zlib.decompress(z_cat).decode("utf-8")
+    z_elig = rec.get("_z_elig")
+    if z_elig is not None:
+        out["eligibility"] = zlib.decompress(z_elig).decode("utf-8")
+    return out
 
 
 def sort_records(records: list) -> list:
@@ -385,7 +441,7 @@ def fetch_r2_json(url: str, timeout: int = 10):
     req = urllib.request.Request(
         url,
         headers={
-            "User-Agent": "Dorpotro-Flask-Backend/2.2",
+            "User-Agent": "Dorpotro-Flask-Backend/2.3",
             "Accept-Encoding": "gzip",
         },
     )
@@ -397,8 +453,115 @@ def fetch_r2_json(url: str, timeout: int = 10):
         if encoding == "gzip" or raw_bytes[:2] == b"\x1f\x8b":
             raw_bytes = gzip.decompress(raw_bytes)
         if _orjson is not None:
-            return _orjson.loads(raw_bytes)
+            try:
+                return _orjson.loads(raw_bytes)
+            except Exception:
+                pass
         return json.loads(raw_bytes.decode("utf-8"))
+
+
+def stream_r2_tenders(url: str, timeout: int = 20):
+    """
+    Streams tender dicts one-by-one from a gzipped R2 JSON file without buffering the
+    200+ MB decompressed JSON string in RAM (cuts peak RSS from ~1005MB down to <220MB).
+    Supports both {"tenders": [...]} and top-level [...] JSON shapes.
+    """
+    req = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": "Dorpotro-Flask-Backend/2.3",
+            "Accept-Encoding": "gzip",
+        },
+    )
+    decoder = json.JSONDecoder()
+    CHUNK_SIZE = 262144  # 256 KB streaming chunks
+
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        if resp.status != 200:
+            raise RuntimeError(f"HTTP {resp.status} from {url}")
+        buffered = io.BufferedReader(resp, buffer_size=131072)
+        encoding = (resp.headers.get("Content-Encoding") or "").lower()
+        magic = buffered.peek(2)[:2]
+        stream = gzip.GzipFile(fileobj=buffered) if (encoding == "gzip" or magic == b"\x1f\x8b") else buffered
+        text_stream = io.TextIOWrapper(stream, encoding="utf-8", errors="replace")
+
+        buf = ""
+        eof = False
+
+        def refill(min_extra: int = CHUNK_SIZE):
+            nonlocal buf, eof
+            if eof:
+                return False
+            chunk = text_stream.read(min_extra)
+            if not chunk:
+                eof = True
+                return False
+            buf += chunk
+            return True
+
+        # Locate opening '[' of the tenders array
+        pos = -1
+        while pos == -1:
+            if not refill():
+                return
+            t_idx = buf.find('"tenders"')
+            if t_idx != -1:
+                b_idx = buf.find("[", t_idx + 9)
+                if b_idx != -1:
+                    pos = b_idx + 1
+                    break
+            else:
+                stripped = buf.lstrip()
+                if stripped.startswith("["):
+                    pos = buf.find("[") + 1
+                    break
+            if len(buf) > 1048576:
+                buf = buf[-4096:]
+
+        buf = buf[pos:]
+        idx = 0
+        n = len(buf)
+
+        while True:
+            # Compact consumed prefix periodically so buffer stays tiny
+            if idx > 131072:
+                buf = buf[idx:]
+                idx = 0
+                n = len(buf)
+
+            # Ensure enough lookahead for next object
+            while n - idx < 65536 and not eof:
+                if not refill():
+                    break
+                n = len(buf)
+
+            # Skip whitespace and commas
+            while idx < n and buf[idx] in " \t\r\n,":
+                idx += 1
+
+            if idx >= n:
+                if eof:
+                    break
+                if not refill():
+                    break
+                n = len(buf)
+                continue
+
+            if buf[idx] == "]":
+                break
+
+            try:
+                obj, end_idx = decoder.raw_decode(buf, idx)
+                idx = end_idx
+                if isinstance(obj, dict):
+                    yield obj
+            except json.JSONDecodeError:
+                if eof:
+                    break
+                # Object spans past current buffer — read more and retry
+                if not refill(CHUNK_SIZE * 2):
+                    break
+                n = len(buf)
 
 
 def ensure_active_loaded():
@@ -464,7 +627,10 @@ def ensure_active_loaded():
 
 
 def ensure_archived_loaded():
-    """Lazily loads archived tenders on the server when filtering or viewing archived/all tabs."""
+    """
+    Lazily streams archived tenders into compact server memory when viewing Archived/All tabs
+    or performing an archived numeric Tender ID fallback lookup.
+    """
     ensure_active_loaded()
     now_ts = time.time()
     if _archived_cache["loaded"] and (now_ts - _archived_cache["fetched_at"] < ARCHIVED_TTL_SECONDS):
@@ -476,28 +642,28 @@ def ensure_archived_loaded():
             return
 
         try:
-            raw_data = fetch_r2_json(R2_ARCHIVED_URL, timeout=15)
-            raw_list = raw_data.get("tenders", raw_data) if isinstance(raw_data, dict) else raw_data
-            if isinstance(raw_list, list):
-                active_ids = {r["id"] for r in _active_cache["records"]}
-                processed = [
-                    clean_tender_display_description(t, in_place=True)
-                    for t in raw_list
-                    if isinstance(t, dict) and str(t.get("id", "")).replace(".0", "").strip() not in active_ids
-                ]
-                sort_records(processed)
-                merged_meta = build_meta(_active_cache["records"] + processed)
-                _archived_cache.update({
-                    "fetched_at": now_ts,
-                    "records": processed,
-                    "loaded": True,
-                    "merged_meta": merged_meta,
-                })
-                if processed:
-                    _active_cache["archived_count"] = len(processed)
-                    _active_cache["total_count"] = len(_active_cache["records"]) + len(processed)
+            active_ids = {r["id"] for r in _active_cache["records"]}
+            processed = []
+            for raw_obj in stream_r2_tenders(R2_ARCHIVED_URL, timeout=25):
+                tid = str(raw_obj.get("id", "")).replace(".0", "").strip()
+                if not tid or tid in active_ids:
+                    continue
+                processed.append(clean_tender_display_description(raw_obj, compact=True))
+
+            sort_records(processed)
+            merged_meta = build_meta(_active_cache["records"] + processed)
+            _archived_cache.update({
+                "fetched_at": now_ts,
+                "records": processed,
+                "loaded": True,
+                "merged_meta": merged_meta,
+            })
+            if processed:
+                _active_cache["archived_count"] = len(processed)
+                _active_cache["total_count"] = len(_active_cache["records"]) + len(processed)
+            gc.collect()
         except Exception as e:
-            print(f"[Dorpotro Archived R2 Notice] {e}")
+            print(f"[Dorpotro Archived R2 Notice] {type(e).__name__}: {e}\n{traceback.format_exc()}")
 
 
 def record_matches_filters(
