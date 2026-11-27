@@ -1,7 +1,7 @@
-// DORPOTRO.BD Offline Service Worker (v24)
+// DORPOTRO.BD Offline Service Worker (v25)
 // Network-first for HTML & API/JSON, Cache-first for immutable hashed static assets
 
-const CACHE_NAME = 'dorpotro-static-v24';
+const CACHE_NAME = 'dorpotro-static-v25';
 const ASSETS_TO_CACHE = [
   '/',
   '/favicon.svg'
@@ -64,10 +64,10 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // HTML navigation: Network-first so new deployments appear immediately
+  // HTML navigation: Always fetch fresh network HTML (bypass stale mobile HTTP cache)
   if (event.request.mode === 'navigate') {
     event.respondWith(
-      fetch(event.request)
+      fetch(event.request, { cache: 'no-cache' })
         .then((response) => {
           if (response && response.status === 200) {
             const clone = response.clone();

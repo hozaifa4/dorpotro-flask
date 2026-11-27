@@ -105,44 +105,133 @@
   <body>
     <div id="root"></div>
 
-    <!-- 🟢 Floating WhatsApp Contact Button + Subtle Dismissible Pop-up Bubble -->
-    <div id="dorpotro-wa-widget" style="position: fixed; bottom: 18px; right: 18px; z-index: 999999; display: flex; align-items: center; justify-content: center;">
-      <div
-        id="dorpotro-wa-pop"
-        role="dialog"
-        aria-label="WhatsApp help message"
-        style="position: absolute; bottom: 56px; right: 0; width: max-content; max-width: min(246px, calc(100vw - 36px)); background: #ffffff; color: #1e293b; border: 1px solid #e2e8f0; border-radius: 14px; padding: 9px 30px 9px 12px; box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.16), 0 4px 12px -4px rgba(16, 185, 129, 0.18); opacity: 0; transform: translateY(8px) scale(0.97); pointer-events: none; visibility: hidden; transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.28s ease;"
-      >
+    <!-- 🟢 Floating WhatsApp Contact Button + Mobile-Perfected Dismissible Pop-up Bubble -->
+    <style>
+      #dorpotro-wa-widget {
+        position: fixed;
+        bottom: 18px;
+        bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+        right: 16px;
+        z-index: 999999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      #dorpotro-wa-pop {
+        position: absolute;
+        bottom: 60px;
+        right: 0;
+        width: 244px;
+        max-width: calc(100vw - 32px);
+        box-sizing: border-box;
+        background: #ffffff;
+        color: #1e293b;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        padding: 10px 36px 10px 12px;
+        box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.18), 0 4px 12px -4px rgba(16, 185, 129, 0.2);
+        opacity: 0;
+        transform: translateY(8px) scale(0.97);
+        pointer-events: none;
+        visibility: hidden;
+        transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.28s ease;
+        -webkit-tap-highlight-color: transparent;
+      }
+      #dorpotro-wa-pop.dp-wa-open {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        pointer-events: auto;
+        visibility: visible;
+      }
+      #dorpotro-wa-pop-link {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        text-decoration: none;
+        color: #1e293b;
+        font-family: 'Inter', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif !important;
+        font-size: 12.5px;
+        line-height: 1.45;
+        font-weight: 600;
+        word-break: break-word;
+      }
+      #dorpotro-wa-pop-close {
+        position: absolute;
+        top: 6px;
+        right: 6px;
+        width: 26px;
+        height: 26px;
+        border-radius: 9999px;
+        border: none;
+        background: #f1f5f9;
+        color: #475569;
+        font-size: 11px;
+        font-weight: 700;
+        line-height: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        touch-action: manipulation;
+        transition: background 0.15s ease, color 0.15s ease;
+      }
+      #dorpotro-wa-pop-close:hover,
+      #dorpotro-wa-pop-close:active {
+        background: #e2e8f0;
+        color: #0f172a;
+      }
+      #dorpotro-wa-pop-tail {
+        position: absolute;
+        bottom: -6px;
+        right: 17px;
+        width: 11px;
+        height: 11px;
+        background: #ffffff;
+        border-right: 1px solid #e2e8f0;
+        border-bottom: 1px solid #e2e8f0;
+        transform: rotate(45deg);
+        pointer-events: none;
+      }
+      @media (max-width: 480px) {
+        #dorpotro-wa-widget {
+          bottom: 14px;
+          bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+          right: 14px;
+        }
+        #dorpotro-wa-pop {
+          bottom: 58px;
+          width: 232px;
+          max-width: calc(100vw - 28px);
+          padding: 9px 34px 9px 11px;
+          border-radius: 13px;
+        }
+        #dorpotro-wa-pop-link {
+          font-size: 12px;
+          line-height: 1.4;
+        }
+      }
+    </style>
+    <div id="dorpotro-wa-widget">
+      <div id="dorpotro-wa-pop" role="dialog" aria-label="WhatsApp help message">
         <a
           id="dorpotro-wa-pop-link"
           href="https://wa.me/8801550004510?text=Hello%20Dorpotro,%20I%20have%20an%20inquiry%20regarding%20tender%20information."
           target="_blank"
           rel="noopener noreferrer"
-          style="display: flex; align-items: flex-start; gap: 8px; text-decoration: none; color: #1e293b; font-family: 'Inter', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif; font-size: 12.5px; line-height: 1.42; font-weight: 600;"
         >
           <span style="width: 8px; height: 8px; border-radius: 9999px; background: #10b981; flex-shrink: 0; margin-top: 5px; box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);"></span>
           <span>টেন্ডার বা e-GP হেল্প লাগবে? মেসেজ দিন 👋</span>
         </a>
-        <button
-          id="dorpotro-wa-pop-close"
-          type="button"
-          aria-label="Close WhatsApp message"
-          title="বন্ধ করুন"
-          style="position: absolute; top: 6px; right: 6px; width: 20px; height: 20px; border-radius: 9999px; border: none; background: #f1f5f9; color: #64748b; font-size: 10px; font-weight: 700; line-height: 1; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: background 0.15s ease, color 0.15s ease;"
-          onmouseover="this.style.background='#e2e8f0'; this.style.color='#0f172a';"
-          onmouseout="this.style.background='#f1f5f9'; this.style.color='#64748b';"
-        >
-          ✕
-        </button>
-        <span aria-hidden="true" style="position: absolute; bottom: -6px; right: 16px; width: 11px; height: 11px; background: #ffffff; border-right: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0; transform: rotate(45deg);"></span>
+        <button id="dorpotro-wa-pop-close" type="button" aria-label="Close WhatsApp message" title="বন্ধ করুন">✕</button>
+        <span id="dorpotro-wa-pop-tail" aria-hidden="true"></span>
       </div>
 
       <button
         type="button"
         onclick="try{sessionStorage.setItem('dp_wa_pop_dismissed','1');}catch(e){} document.getElementById('dorpotro-wa-widget').style.display='none';"
         title="Close WhatsApp"
-        style="position: absolute; top: -5px; left: -5px; z-index: 1000000; background: #1e293b; color: #ffffff; border: 1px solid rgba(148,163,184,0.6); border-radius: 9999px; width: 16px; height: 16px; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: bold; cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,0.3); transition: all 0.2s;"
-        onmouseover="this.style.transform='scale(1.2)'; this.style.background='#0f172a';"
+        style="position: absolute; top: -5px; left: -5px; z-index: 1000000; background: #1e293b; color: #ffffff; border: 1px solid rgba(148,163,184,0.6); border-radius: 9999px; width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: bold; cursor: pointer; touch-action: manipulation; box-shadow: 0 2px 4px rgba(0,0,0,0.3); transition: all 0.2s;"
+        onmouseover="this.style.transform='scale(1.15)'; this.style.background='#0f172a';"
         onmouseout="this.style.transform='scale(1)'; this.style.background='#1e293b';"
       >
         ✕
@@ -152,7 +241,7 @@
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Chat with us on WhatsApp"
-        style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; background: rgba(255,255,255,0.98); border-radius: 9999px; box-shadow: 0 10px 15px -3px rgba(16,185,129,0.35), 0 4px 6px -4px rgba(16,185,129,0.25); border: 1px solid rgba(226,232,240,0.8); cursor: pointer; text-decoration: none; transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s;"
+        style="display: flex; align-items: center; justify-content: center; width: 46px; height: 46px; background: rgba(255,255,255,0.98); border-radius: 9999px; box-shadow: 0 10px 15px -3px rgba(16,185,129,0.35), 0 4px 6px -4px rgba(16,185,129,0.25); border: 1px solid rgba(226,232,240,0.8); cursor: pointer; text-decoration: none; touch-action: manipulation; transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s;"
         onmouseover="this.style.transform='scale(1.1) translateY(-2px)'; this.style.boxShadow='0 15px 20px -3px rgba(16,185,129,0.45)';"
         onmouseout="this.style.transform='scale(1) translateY(0)'; this.style.boxShadow='0 10px 15px -3px rgba(16,185,129,0.35)';"
       >
@@ -208,6 +297,7 @@
           visible = false;
           clearTimers();
           waitingForVisible = false;
+          pop.classList.remove('dp-wa-open');
           pop.style.opacity = '0';
           pop.style.transform = 'translateY(8px) scale(0.97)';
           pop.style.pointerEvents = 'none';
@@ -223,6 +313,7 @@
           if (!widget || widget.style.display === 'none' || isDismissed() || showCount >= SHOW_DELAYS.length) return;
           showCount += 1;
           visible = true;
+          pop.classList.add('dp-wa-open');
           pop.style.visibility = 'visible';
           pop.style.pointerEvents = 'auto';
           pop.style.opacity = '1';
@@ -235,14 +326,23 @@
             showTimer = setTimeout(showPop, 1000);
           }
         });
-        if (closeBtn) closeBtn.addEventListener('click', function (e) { e.stopPropagation(); hidePop(true); });
-        if (linkEl) linkEl.addEventListener('click', function () { hidePop(true); });
-        pop.addEventListener('mouseenter', function () { if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; } });
-        pop.addEventListener('mouseleave', function () {
-          if (visible && !hideTimer && !isDismissed()) {
-            hideTimer = setTimeout(function () { hidePop(false); }, 5000);
+        window.addEventListener('pageshow', function (e) {
+          if (e && e.persisted && !isDismissed() && !visible && !showTimer && showCount < SHOW_DELAYS.length) {
+            scheduleNext();
           }
         });
+        if (closeBtn) closeBtn.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); hidePop(true); });
+        if (linkEl) linkEl.addEventListener('click', function () { hidePop(true); });
+        var hasFinePointer = false;
+        try { hasFinePointer = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches; } catch (e) {}
+        if (hasFinePointer) {
+          pop.addEventListener('mouseenter', function () { if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; } });
+          pop.addEventListener('mouseleave', function () {
+            if (visible && !hideTimer && !isDismissed()) {
+              hideTimer = setTimeout(function () { hidePop(false); }, 5000);
+            }
+          });
+        }
         scheduleNext();
       })();
     </script>
