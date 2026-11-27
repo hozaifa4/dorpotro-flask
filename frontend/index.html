@@ -342,8 +342,12 @@
             showTimer = setTimeout(showPop, 1000);
           }
         });
+        window.addEventListener('pagehide', function () {
+          clearTimers();
+        });
         window.addEventListener('pageshow', function (e) {
-          if (e && e.persisted && !isDismissed() && !visible && !showTimer && showCount < SHOW_DELAYS.length) {
+          if (e && e.persisted && !isDismissed() && !visible && showCount < SHOW_DELAYS.length) {
+            clearTimers();
             scheduleNext();
           }
         });
