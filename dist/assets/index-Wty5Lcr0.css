@@ -109,3 +109,12 @@
 .dp-nav-active:hover{background-color:#dde0e6}
 .dp-nav-active-ico{color:#059669}
 .dp-nav-active-badge{background-color:#059669;color:#ffffff}
+.dp-page-active{background-color:#4b5058;border-color:#4b5058;color:#ffffff;box-shadow:0 1px 2px rgba(15,23,42,.08)}
+.dp-page-active:hover{background-color:#3b4047;border-color:#3b4047}
+.dp-page-go{background-color:#4b5058;border:1px solid #4b5058;color:#ffffff}
+.dp-page-go:hover{background-color:#3b4047;border-color:#3b4047}
+.dp-page-input:focus{border-color:#4b5058;box-shadow:0 0 0 2px rgba(75,80,88,.15)}
+.dark .dp-page-active{background-color:#e2e8f0;border-color:#e2e8f0;color:#0f172a}
+.dark .dp-page-go{background-color:#475569;border-color:#475569;color:#ffffff}
+.dark .dp-page-go:hover{background-color:#64748b;border-color:#64748b}
+.dark .dp-page-input:focus{border-color:#94a3b8}

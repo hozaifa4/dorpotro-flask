@@ -1659,7 +1659,7 @@ export default function TenderExplorer({
                             key={`page-${p}`}
                             onClick={() => !isSelected && goToTopPage(Number(p))}
                             className={`w-9 h-9 rounded-lg border text-xs font-mono font-bold select-none transition-all cursor-pointer ${isSelected
-                                ? "bg-indigo-600 border-indigo-600 text-white shadow-sm"
+                                ? "dp-page-active"
                                 : "border-slate-205 text-slate-600 bg-white hover:bg-slate-50"
                               }`}
                           >
@@ -1698,11 +1698,11 @@ export default function TenderExplorer({
                           placeholder="Page..."
                           value={goToPageInput}
                           onChange={(e) => setGoToPageInput(e.target.value)}
-                          className="w-14 h-9 px-1.5 text-center text-xs font-mono font-bold border border-slate-205 rounded-lg focus:outline-none focus:border-indigo-505 bg-white text-slate-800"
+                          className="dp-page-input w-14 h-9 px-1.5 text-center text-xs font-mono font-bold border border-slate-205 rounded-lg focus:outline-none bg-white text-slate-800"
                         />
                         <button
                           type="submit"
-                          className="h-9 px-2.5 rounded-lg bg-indigo-650 hover:bg-indigo-700 bg-indigo-600 text-white text-[10px] font-bold font-mono transition-colors cursor-pointer shadow-2xs"
+                          className="dp-page-go h-9 px-2.5 rounded-lg text-[10px] font-bold font-mono transition-colors cursor-pointer shadow-2xs"
                         >
                           Go
                         </button>
