@@ -188,38 +188,78 @@
     <script>
       (function () {
         var KEY = 'dp_wa_pop_dismissed';
+        var SHOW_DELAYS = [2000, 30000, 60000, 60000];
+        var STAY_MS = 30000;
         var pop = document.getElementById('dorpotro-wa-pop');
         var closeBtn = document.getElementById('dorpotro-wa-pop-close');
         var linkEl = document.getElementById('dorpotro-wa-pop-link');
         if (!pop) return;
-        try { if (sessionStorage.getItem(KEY) === '1') return; } catch (e) {}
+        function isDismissed() {
+          try { return sessionStorage.getItem(KEY) === '1'; } catch (e) { return false; }
+        }
+        if (isDismissed()) return;
+        var showTimer = null;
         var hideTimer = null;
+        var showCount = 0;
         var visible = false;
+        var waitingForVisible = false;
+        function clearTimers() {
+          if (showTimer) { clearTimeout(showTimer); showTimer = null; }
+          if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+        }
+        function scheduleNext() {
+          if (isDismissed() || showCount >= SHOW_DELAYS.length) return;
+          var delay = SHOW_DELAYS[showCount];
+          showTimer = setTimeout(function () {
+            showTimer = null;
+            if (isDismissed()) return;
+            if (document.hidden) {
+              waitingForVisible = true;
+              return;
+            }
+            showPop();
+          }, delay);
+        }
         function hidePop(remember) {
           visible = false;
-          if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+          clearTimers();
+          waitingForVisible = false;
           pop.style.opacity = '0';
           pop.style.transform = 'translateY(8px) scale(0.97)';
           pop.style.pointerEvents = 'none';
           pop.style.visibility = 'hidden';
-          if (remember) { try { sessionStorage.setItem(KEY, '1'); } catch (e) {} }
+          if (remember) {
+            try { sessionStorage.setItem(KEY, '1'); } catch (e) {}
+          } else {
+            scheduleNext();
+          }
         }
         function showPop() {
           var widget = document.getElementById('dorpotro-wa-widget');
-          if (!widget || widget.style.display === 'none') return;
-          try { if (sessionStorage.getItem(KEY) === '1') return; } catch (e) {}
+          if (!widget || widget.style.display === 'none' || isDismissed() || showCount >= SHOW_DELAYS.length) return;
+          showCount += 1;
           visible = true;
           pop.style.visibility = 'visible';
           pop.style.pointerEvents = 'auto';
           pop.style.opacity = '1';
           pop.style.transform = 'translateY(0) scale(1)';
-          hideTimer = setTimeout(function () { hidePop(false); }, 12000);
+          hideTimer = setTimeout(function () { hidePop(false); }, STAY_MS);
         }
+        document.addEventListener('visibilitychange', function () {
+          if (!document.hidden && waitingForVisible && !isDismissed()) {
+            waitingForVisible = false;
+            showTimer = setTimeout(showPop, 1000);
+          }
+        });
         if (closeBtn) closeBtn.addEventListener('click', function (e) { e.stopPropagation(); hidePop(true); });
         if (linkEl) linkEl.addEventListener('click', function () { hidePop(true); });
         pop.addEventListener('mouseenter', function () { if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; } });
-        pop.addEventListener('mouseleave', function () { if (visible && !hideTimer) { hideTimer = setTimeout(function () { hidePop(false); }, 4000); } });
-        setTimeout(showPop, 3000);
+        pop.addEventListener('mouseleave', function () {
+          if (visible && !hideTimer && !isDismissed()) {
+            hideTimer = setTimeout(function () { hidePop(false); }, 5000);
+          }
+        });
+        scheduleNext();
       })();
     </script>
   </body>
